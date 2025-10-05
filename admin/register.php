@@ -1,0 +1,146 @@
+    <?php
+    session_start();
+    include("../config/db.php");
+    $success = $error = "";
+    if (isset($_POST['name'], $_POST['username'], $_POST['email'], $_POST['password'], $_POST['role'])) {
+        $name = $conn->real_escape_string($_POST['name']);
+        $username = $conn->real_escape_string($_POST['username']);
+        $email = $conn->real_escape_string($_POST['email']);
+        $password = $conn->real_escape_string($_POST['password']);
+        $role = $_POST['role'];
+        if ($role === 'admin') {
+            $sql = "INSERT INTO admins (username, password, email, name) VALUES ('$username', '$password', '$email', '$name')";
+            if ($conn->query($sql)) {
+                $success = 'Đăng ký tài khoản admin thành công!';
+            } else {
+                $error = 'Đăng ký thất bại!';
+            }
+        } else {
+            $sql = "INSERT INTO customers (name, username, email, password) VALUES ('$name', '$username', '$email', '$password')";
+            if ($conn->query($sql)) {
+                $success = 'Đăng ký tài khoản khách hàng thành công!';
+            } else {
+                $error = 'Đăng ký thất bại!';
+            }
+        }
+    }
+    ?>
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <title>Đăng ký</title>
+        <link rel="stylesheet" href="../assets/style.css">
+        <style>
+            @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap');
+            body {
+                font-family: "Poppins", sans-serif;
+                background: linear-gradient(135deg, #0f0f0f, #1e1e1e);
+                color: #fff;
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                height: 100vh;
+                margin: 0;
+            }
+            .container {
+                background: rgba(25, 25, 25, 0.95);
+                border-radius: 18px;
+                box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
+                padding: 40px 50px;
+                width: 400px;
+                text-align: center;
+                border: 1px solid rgba(255, 215, 0, 0.25);
+                animation: fadeIn 0.7s ease-in-out;
+            }
+            h2 {
+                color: #f1c40f;
+                margin-bottom: 20px;
+                font-weight: 600;
+                letter-spacing: 1px;
+            }
+            input, select {
+                width: 100%;
+                padding: 12px 14px;
+                margin: 10px 0;
+                background: rgba(255, 255, 255, 0.05);
+                border: 1px solid rgba(255, 215, 0, 0.3);
+                border-radius: 8px;
+                font-size: 14px;
+                color: #fff;
+                transition: all 0.3s ease;
+            }
+            input:focus, select:focus {
+                border-color: #f1c40f;
+                box-shadow: 0 0 8px rgba(241, 196, 15, 0.5);
+                outline: none;
+                background: rgba(255, 255, 255, 0.1);
+            }
+            select option {
+                background-color: #1e1e1e;
+                color: #fff;
+            }
+            button {
+                width: 100%;
+                padding: 12px;
+                background: linear-gradient(135deg, #f1c40f, #d4af37);
+                color: #000;
+                border: none;
+                border-radius: 8px;
+                cursor: pointer;
+                font-weight: 600;
+                letter-spacing: 0.5px;
+                margin-top: 15px;
+                transition: all 0.3s ease;
+            }
+            button:hover {
+                transform: scale(1.05);
+                box-shadow: 0 6px 20px rgba(241, 196, 15, 0.4);
+            }
+            p.success {
+                margin-top: 10px;
+                color: #27ae60;
+                font-weight: 500;
+            }
+            p.error {
+                margin-top: 10px;
+                color: #e74c3c;
+                font-weight: 500;
+            }
+            .back-home {
+                display: inline-block;
+                margin-top: 18px;
+                color: #f1c40f;
+                text-decoration: none;
+                font-weight: 500;
+                transition: color 0.3s, transform 0.3s;
+            }
+            .back-home:hover {
+                color: #fff;
+                transform: translateY(-2px);
+            }
+            @keyframes fadeIn {
+                from { opacity: 0; transform: translateY(20px); }
+                to { opacity: 1; transform: translateY(0); }
+            }
+        </style>
+    </head>
+    <body>
+    <div class="container">
+        <h2>📝 Đăng ký tài khoản</h2>
+        <form method="post">
+            <input type="text" name="name" placeholder="Họ tên" required><br>
+            <input type="text" name="username" placeholder="Tên đăng nhập" required><br>
+            <input type="email" name="email" placeholder="Email" required><br>
+            <input type="password" name="password" placeholder="Mật khẩu" required><br>
+            <select name="role" required>
+                <option value="customer">Khách hàng</option>
+                <option value="admin">Quản trị viên</option>
+            </select>
+            <button type="submit">Đăng ký</button>
+        </form>
+        <?php if ($success) echo '<p class="success">'.$success.'</p>'; ?>
+        <?php if ($error) echo '<p class="error">'.$error.'</p>'; ?>
+        <a href="../public/index.php" class="back-home">🏠 Về trang chính</a>
+    </div>
+    </body>
+    </html>

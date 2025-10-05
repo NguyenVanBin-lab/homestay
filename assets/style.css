@@ -1,244 +1,348 @@
-/* ==================================== */
-/* 1. KHAI BÁO BIẾN CSS (VIP PRO SETUP) */
-/* ==================================== */
-:root {
-    /* Màu sắc */
-    --color-primary: #d4af37; /* Vàng Ánh Kim */
-    --color-secondary: #e3c30a; /* Vàng Nhấn */
-    --color-text-light: #fff;
-    --color-text-dark: #000;
-    --color-bg-dark: rgba(0, 0, 0, 0.85); /* Nền tối mờ, có độ trong suốt nhẹ */
-
-    /* Kích thước & Khoảng cách */
-    --spacing-sm: 0.75rem;
-    --spacing-md: 1.5rem;
-    --spacing-lg: 3rem;
-    --border-radius-default: 0.5rem;
-    --border-radius-card: 1rem;
-}
-
-/* ==================================== */
-/* 2. RESET & CƠ SỞ */
-/* ==================================== */
+/* Reset */
 * {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
+    font-family: 'Poppins', sans-serif;
 }
 
-html {
-    /* Đảm bảo font-size cơ bản cho REM */
-    font-size: 16px;
-    scroll-behavior: smooth;
-}
-
+/* Body */
 body {
-    /* Đặt font-family ở đây để kế thừa */
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    line-height: 1.7; /* Tăng nhẹ để dễ đọc hơn */
-    color: var(--color-text-light);
+        background: url('../assets/img/bg1.png') no-repeat center center fixed;
 
-    /* Nền chính */
-    background: url('../assets/img/bg1.png') no-repeat center center fixed;
-    background-size: cover;
-    min-height: 100vh; /* Đảm bảo chiếm trọn viewport */
-    position: relative;
-    
-    /* Làm mịn font */
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
+    background-size: cover; /* Ảnh phủ toàn màn hình */
+    color: #fff; /* Chữ mặc định màu trắng để nổi bật trên nền */
+    line-height: 1.6;
 }
 
-/* Lớp phủ (Overlay) để tăng độ tương phản của chữ trên nền ảnh */
-body::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background-color: rgba(0, 0, 0, 0.5); /* Lớp phủ đen 50% */
-    z-index: -1;
-}
-
-/* ==================================== */
-/* 3. BỐ CỤC CHUNG */
-/* ==================================== */
-
+/* Container chính */
 .container {
-    width: 95%; /* Tăng nhẹ độ rộng tổng thể */
-    max-width: 1400px; /* Mở rộng giới hạn tối đa */
+    width: 90%;
+    max-width: 1200px;
     margin: auto;
-    padding: var(--spacing-lg) 0;
+    padding: 30px 0;
 }
 
-/* Tiêu đề (Heading) */
+/* Tiêu đề */
 h2 {
     text-align: center;
-    margin-bottom: var(--spacing-lg);
-    font-size: 2.8rem; /* Tăng kích thước tiêu đề */
-    color: var(--color-text-light);
-    font-weight: 700;
-    letter-spacing: 2px;
-    border-bottom: 4px solid var(--color-primary); /* Tăng độ dày border */
+    margin-bottom: 30px;
+    font-size: 2rem;
+    color: white;
+    font-weight: 600;
+    letter-spacing: 1px;
+    border-bottom: 3px solid #d4af37; /* vàng ánh kim */
     display: inline-block;
-    padding-bottom: var(--spacing-sm);
-    text-transform: uppercase; /* Tiêu đề chuyên nghiệp */
+    padding-bottom: 10px;
 }
 
-/* ==================================== */
-/* 4. HỘP TÌM KIẾM (SEARCH BOX) */
-/* ==================================== */
-
+/* Search box */
 .search-box {
-    background: var(--color-bg-dark);
-    padding: var(--spacing-md) var(--spacing-lg);
-    margin-bottom: var(--spacing-lg);
-    border-radius: var(--border-radius-card);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6); /* Shadow nổi bật */
-    
-    /* Dùng Flexbox cho bố cục ngang linh hoạt */
-    display: flex;
-    justify-content: center;
-    gap: 1rem;
-    flex-wrap: wrap; /* Cho phép xuống dòng trên mobile */
+    background: black;
+    padding: 20px;
+    margin-bottom: 30px;
+    border-radius: 12px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    text-align: center;
 }
-
 .search-box input {
-    padding: var(--spacing-sm) 1rem;
-    border: 2px solid var(--color-primary); /* Border vàng ánh kim */
-    border-radius: var(--border-radius-default);
-    background-color: var(--color-text-dark);
-    color: var(--color-text-light);
-    font-size: 1rem;
-    flex-grow: 1;
-    max-width: 450px;
-    transition: border-color 0.3s, box-shadow 0.3s;
+    padding: 10px;
+    border: 1px solid #fdfcfc;
+    border-radius: 8px;
 }
-
-.search-box input:focus {
-    outline: none;
-    border-color: var(--color-secondary);
-    box-shadow: 0 0 10px rgba(227, 195, 10, 0.7); /* Hiệu ứng sáng khi focus */
-}
-
 .search-box button {
-    padding: var(--spacing-sm) 25px;
-    background: var(--color-primary);
+    padding: 10px 20px;
+    background: #d4af37;
     border: none;
-    color: var(--color-text-dark);
-    border-radius: var(--border-radius-default);
-    font-weight: 700;
+    color: black;
+    border-radius: 8px;
+    font-weight: bold;
     cursor: pointer;
-    text-transform: uppercase;
-    transition: 0.3s, transform 0.1s;
+    transition: 0.3s;
 }
-
 .search-box button:hover {
-    background: var(--color-secondary);
+    background: #b7950b;
 }
 
-.search-box button:active {
-    transform: scale(0.98); /* Hiệu ứng nhấn nút */
-}
-
-/* ==================================== */
-/* 5. CARD PHÒNG (ROOM CARD) */
-/* ==================================== */
-
+/* Card phòng */
 .room-list {
     display: grid;
-    /* Dùng auto-fit để tối ưu trên mọi màn hình */
-    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-    gap: 30px;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 25px;
 }
-
 .room-card {
-    background: var(--color-bg-dark);
-    border-radius: var(--border-radius-card);
+    background: black;
+    border-radius: 15px;
     overflow: hidden;
-    /* Bóng đổ 3D, tối và nổi bật */
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
-    border: 1px solid rgba(212, 175, 55, 0.2); /* Viền mỏng tinh tế */
-    transition: transform 0.3s ease-in-out, box-shadow 0.3s ease-in-out;
+    box-shadow: 0 6px 16px rgba(16, 15, 15, 0.15);
+    transition: transform 0.3s;
 }
-
 .room-card:hover {
-    transform: translateY(-12px); /* Nổi bật hơn */
-    /* Hiệu ứng bóng đổ màu vàng tinh tế khi hover */
-    box-shadow: 0 15px 40px rgba(212, 175, 55, 0.5);
+    transform: translateY(-8px);
 }
-
 .room-card img {
     width: 100%;
-    height: 220px; /* Tăng nhẹ chiều cao ảnh */
+    height: 200px;
     object-fit: cover;
-    display: block;
 }
-
 .room-card h3 {
-    font-size: 1.8rem; /* Tăng kích thước tiêu đề card */
-    padding: 1rem 1rem 0.5rem;
-    color: var(--color-secondary);
-    font-weight: 700;
+    font-size: 1.5rem;
+    padding: 15px;
+    color: #e3c30a;
+    font-weight: bold;
 }
-
 .room-card p {
-    padding: 0 1rem 0.75rem;
+    padding: 0 15px 10px;
     font-size: 1rem;
-    color: rgba(255, 255, 255, 0.8); /* Giảm độ trắng nhẹ cho hài hòa */
+    color: white;
 }
-
 .room-card .btn {
     display: block;
     text-align: center;
-    background: var(--color-primary);
-    color: var(--color-text-dark);
-    padding: 0.9rem;
-    margin: 1rem;
-    border-radius: var(--border-radius-default);
-    font-weight: 700;
+    background: #d4af37;
+    color: black;
+    padding: 12px;
+    margin: 15px;
+    border-radius: 8px;
+    font-weight: bold;
     text-decoration: none;
-    text-transform: uppercase;
-    transition: 0.3s, transform 0.1s;
+    transition: 0.3s;
 }
-
 .room-card .btn:hover {
-    background: var(--color-secondary);
-    box-shadow: 0 0 10px rgba(227, 195, 10, 0.5); /* Hiệu ứng tỏa sáng nhẹ */
+    background: #b7950b;
+}
+.action-btns {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
 }
 
-.room-card .btn:active {
-    transform: scale(0.98);
+.btn-edit, .btn-delete {
+    padding: 6px 12px;
+    border-radius: 6px;
+    text-decoration: none;
+    font-weight: bold;
+    font-size: 14px;
+    transition: 0.3s;
 }
 
-/* ==================================== */
-/* 6. MEDIA QUERIES (RESPONSIVE) */
-/* ==================================== */
+/* Nút sửa */
+.btn-edit {
+    background: #007bff;
+    color: #fff;
+    border: 1px solid #0069d9;
+}
+.btn-edit:hover {
+    background: #0056b3;
+}
 
-/* Cải thiện hiển thị trên màn hình điện thoại (<= 600px) */
+/* Nút xóa */
+.btn-delete {
+    background: #dc3545;
+    color: #fff;
+    border: 1px solid #c82333;
+}
+.btn-delete:hover {
+    background: #a71d2a;
+}
+/* ====== Thanh nút Đăng nhập / Đăng ký ====== */
+.topbar-login {
+        position: absolute;
+        top: 20px;
+        right: 30px;
+        display: flex;
+        gap: 15px;
+        z-index: 100;
+        background: rgba(0,0,0,0.25);
+        border-radius: 30px;
+        box-shadow: 0 4px 16px rgba(212,175,55,0.15);
+        padding: 8px 18px;
+        align-items: center;
+}
+
 @media (max-width: 600px) {
-    h2 {
-        font-size: 2rem;
-        letter-spacing: 1px;
-    }
+    .topbar-login {
+        position: static;
+        justify-content: center;
+        margin: 10px 0 0 0;
+        padding: 8px 0;
+        width: 100%;
+        border-radius: 0;
+        box-shadow: none;
+        background: rgba(0,0,0,0.5);
+    }.btn-login, .btn-register {
+    padding: 10px 28px;
+    border-radius: 30px;
+    border: 2px solid rgba(212,175,55,0.7);
+    background: rgba(0,0,0,0.5);
+    color: #f8e287;
+    font-weight: 600;
+    font-size: 15px;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-transform: uppercase;
+    backdrop-filter: blur(4px);
+}
 
-    .container {
-        padding: var(--spacing-md) 10px;
-    }
-    
-    .search-box {
-        flex-direction: column; /* Xếp input và button theo cột */
-        padding: 1rem;
-    }
-    
-    .search-box input,
-    .search-box button {
-        max-width: 100%;
-    }
+.btn-login:hover, .btn-register:hover {
+    background: linear-gradient(90deg, #d4af37, #ffdf6c);
+    color: #000;
+    transform: translateY(-2px);
+    box-shadow: 0 0 20px rgba(241,196,15,0.4);
+}
+}
 
-    .room-list {
-        /* Đảm bảo chỉ có 1 cột trên mobile nếu minmax quá lớn */
-        grid-template-columns: 1fr;
-    }
+
+/* Thêm hiệu ứng khi click */
+.btn-login:active, .btn-register:active {
+    transform: scale(0.97);
+}
+
+/* ====== Giao diện modal đăng nhập / đăng ký ====== */
+.modal-login {
+    position: fixed;
+    z-index: 1000;
+    left: 0; top: 0;
+    width: 100%; height: 100%;
+    background: rgba(0,0,0,0.6);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.modal-content {
+    background: rgba(0, 0, 0, 0.9);
+    border: 1px solid #d4af37;
+    border-radius: 15px;
+    padding: 30px;
+    width: 350px;
+    box-shadow: 0 0 20px rgba(212, 175, 55, 0.3);
+    text-align: center;
+}
+
+.modal-content h3 {
+    color: #d4af37;
+    margin-bottom: 20px;
+}
+
+.modal-content input, .modal-content select {
+    width: 100%;
+    padding: 10px;
+    margin-bottom: 12px;
+    border-radius: 8px;
+    border: 1px solid #d4af37;
+    background: black;
+    color: white;
+}
+
+.modal-content button {
+    width: 100%;
+    background: #d4af37;
+    color: black;
+    padding: 10px;
+    border: none;
+    border-radius: 8px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.modal-content button:hover {
+    background: #b7950b;
+}
+
+/* Nút đóng modal */
+.modal-content .close {
+    position: absolute;
+    top: 10px; right: 15px;
+    color: #d4af37;
+    font-size: 24px;
+    cursor: pointer;
+    transition: 0.3s;
+}
+.modal-content .close:hover {
+    color: #fff;
+}
+
+/* Hiệu ứng ánh sáng xung quanh container */
+.container::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 420px;
+    height: 420px;
+    transform: translate(-50%, -50%);
+    background: radial-gradient(circle, rgba(212,175,55,0.2) 0%, rgba(0,0,0,0) 70%);
+    filter: blur(40px);
+    z-index: -1;
+}
+
+/* Thêm animation nhẹ khi rê chuột vào */
+.container:hover {
+    box-shadow: 0 0 30px rgba(241, 196, 15, 0.25);
+    transition: box-shadow 0.4s ease;
+}
+
+/* Cải thiện placeholder */
+input::placeholder {
+    color: #aaa;
+    opacity: 0.8;
+}
+
+/* Khi nhấn vào input */
+input:focus::placeholder {
+    color: #f1c40f;
+}
+
+/* Cải thiện nút đăng nhập */
+button {
+    background: linear-gradient(90deg, #d4af37, #ffdf6c);
+    color: #000;
+    border: none;
+    border-radius: 25px;
+    padding: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+}
+button:hover {
+    background: #f1c40f;
+    box-shadow: 0 0 20px rgba(241,196,15,0.5);
+    transform: translateY(-2px);
+}
+/* Nút Đăng nhập (xanh dương sang trọng) */
+.btn-login {
+    border: 2px solid #007bff;          /* viền xanh */
+    color: #007bff;
+    background: rgba(0,0,0,0.4);
+    transition: all 0.3s ease;
+}
+.btn-login:hover {
+    background: linear-gradient(90deg, #007bff, #00bfff);
+    color: #fff;
+    box-shadow: 0 0 18px rgba(0,123,255,0.5);
+    transform: translateY(-2px);
+}
+
+/* Nút Đăng ký (vàng ánh kim sang trọng) */
+.btn-register {
+    border: 2px solid #d4af37;          /* viền vàng */
+    color: #d4af37;
+    background: rgba(0,0,0,0.4);
+    transition: all 0.3s ease;
+}
+.btn-register:hover {
+    background: linear-gradient(90deg, #d4af37, #ffdf6c);
+    color: #000;
+    box-shadow: 0 0 18px rgba(212,175,55,0.5);
+    transform: translateY(-2px);
+}
+/* Hiệu ứng khi hover nút */
+.btn-login:hover, .btn-register:hover {
+    background: linear-gradient(90deg, #d4af37, #ffdf6c);
+    color: #000;
+    transform: translateY(-2px);
+    box-shadow: 0 0 18px rgba(212,175,55,0.5);
 }
