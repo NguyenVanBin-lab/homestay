@@ -1,13 +1,13 @@
 <?php
-session_start(); // Bắt đầu session để lưu thông báo
-include("../config/db.php");
+include_once(__DIR__ . '/../config/db.php');
+if (session_status() == PHP_SESSION_NONE) {
+    session_start();
+}
 
-// Khai báo biến để lưu lỗi
 $errors = [];
 $success_message = '';
 
-if (isset($_POST['book'])) {
-    // 1. Lọc và chuẩn bị dữ liệu đầu vào
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['book'])) {
     $name = trim($_POST['name']);
     $phone = trim($_POST['phone']);
     $email = trim($_POST['email']);
@@ -15,7 +15,6 @@ if (isset($_POST['book'])) {
     $checkin = $_POST['checkin'];
     $checkout = $_POST['checkout'];
 
-    // 2. Xác thực dữ liệu cơ bản
     if (empty($name) || empty($phone) || empty($email) || empty($checkin) || empty($checkout)) {
         $errors[] = "Vui lòng điền đầy đủ tất cả các trường bắt buộc.";
     } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
@@ -26,41 +25,68 @@ if (isset($_POST['book'])) {
         $errors[] = "Ngày đến không được là ngày trong quá khứ.";
     }
 
-    // 3. Xử lý logic đặt phòng nếu không có lỗi
     if (empty($errors)) {
-        // --- XỬ LÝ KHÁCH HÀNG ---
-        // Kiểm tra xem khách hàng đã tồn tại chưa (qua email hoặc SĐT)
-        $stmt_cust = $conn->prepare("SELECT id FROM customers WHERE email = ? OR phone = ?");
-        $stmt_cust->bind_param("ss", $email, $phone);
-        $stmt_cust->execute();
-        $result_cust = $stmt_cust->get_result();
+        // [THAY ĐỔI] Kiểm tra số lượng phòng còn trống
+        $stmt_check_availability = $conn->prepare(
+            "SELECT quantity FROM rooms WHERE id = ?"
+        );
+        $stmt_check_availability->bind_param("i", $room_id);
+        $stmt_check_availability->execute();
+        $room_info = $stmt_check_availability->get_result()->fetch_assoc();
+        $total_quantity = $room_info['quantity'] ?? 0;
+        $stmt_check_availability->close();
 
-        if ($result_cust->num_rows > 0) {
-            // Khách hàng đã tồn tại
-            $customer_id = $result_cust->fetch_assoc()['id'];
-            $stmt_cust->close();
+        $stmt_booked_count = $conn->prepare(
+            "SELECT COUNT(id) as booked_count FROM bookings 
+             WHERE room_id = ? AND status IN ('pending', 'confirmed') 
+             AND checkin < ? AND checkout > ?"
+        );
+        $stmt_booked_count->bind_param("iss", $room_id, $checkout, $checkin);
+        $stmt_booked_count->execute();
+        $booked_count = $stmt_booked_count->get_result()->fetch_assoc()['booked_count'];
+        $stmt_booked_count->close();
+
+        if ($booked_count >= $total_quantity) {
+            $errors[] = "Rất tiếc, phòng này đã hết vào ngày bạn chọn. Vui lòng chọn ngày khác.";
+        }
+    }
+    if (empty($errors)) {
+        $customer_id = null;
+
+        // Ưu tiên lấy customer_id từ session nếu đã đăng nhập
+        if (isset($_SESSION['customer'])) {
+            $stmt_cust_session = $conn->prepare("SELECT id FROM customers WHERE username = ?");
+            $stmt_cust_session->bind_param("s", $_SESSION['customer']);
+            $stmt_cust_session->execute();
+            $customer_id = $stmt_cust_session->get_result()->fetch_assoc()['id'] ?? null;
+            $stmt_cust_session->close();
         } else {
-            // Khách hàng mới, TIẾN HÀNH LƯU VỚI PREPARED STATEMENTS
-            $stmt_insert_cust = $conn->prepare("INSERT INTO customers (name, phone, email) VALUES (?, ?, ?)");
-            $stmt_insert_cust->bind_param("sss", $name, $phone, $email);
-            
-            if ($stmt_insert_cust->execute()) {
-                $customer_id = $stmt_insert_cust->insert_id;
+            // Nếu chưa đăng nhập, tìm hoặc tạo khách hàng mới bằng email/phone
+            $stmt_cust = $conn->prepare("SELECT id FROM customers WHERE email = ? OR phone = ?");
+            $stmt_cust->bind_param("ss", $email, $phone);
+            $stmt_cust->execute();
+            $result_cust = $stmt_cust->get_result();
+
+            if ($result_cust->num_rows > 0) {
+                $customer_id = $result_cust->fetch_assoc()['id'];
             } else {
-                $errors[] = "Lỗi hệ thống khi lưu thông tin khách hàng: " . $conn->error;
+                $stmt_insert_cust = $conn->prepare("INSERT INTO customers (name, phone, email) VALUES (?, ?, ?)");
+                $stmt_insert_cust->bind_param("sss", $name, $phone, $email);
+                if ($stmt_insert_cust->execute()) {
+                    $customer_id = $stmt_insert_cust->insert_id;
+                } else {
+                    $errors[] = "Lỗi hệ thống khi lưu thông tin khách hàng: " . $conn->error;
+                }
+                $stmt_insert_cust->close();
             }
-            $stmt_insert_cust->close();
+            $stmt_cust->close();
         }
 
-        // --- XỬ LÝ BOOKING ---
         if (!empty($customer_id)) {
-            // Lưu booking với Prepared Statements
             $stmt_booking = $conn->prepare("INSERT INTO bookings (customer_id, room_id, checkin, checkout, status) VALUES (?, ?, ?, ?, 'pending')");
             $stmt_booking->bind_param("iiss", $customer_id, $room_id, $checkin, $checkout);
-            
             if ($stmt_booking->execute()) {
                 $_SESSION['message'] = "Đặt phòng **THÀNH CÔNG!** Đơn hàng của bạn đang chờ xác nhận từ quản trị viên.";
-                // Chuyển hướng để tránh lỗi submit form lại
                 header("Location: " . $_SERVER['PHP_SELF'] . "?room_id=" . $room_id);
                 exit();
             } else {
@@ -69,223 +95,172 @@ if (isset($_POST['book'])) {
             $stmt_booking->close();
         }
     }
-    
-    // Nếu có lỗi, lưu vào session
+
     if (!empty($errors)) {
-         $_SESSION['errors'] = $errors;
+        $_SESSION['errors'] = $errors;
     }
 }
 
-// Lấy ID phòng từ GET (dùng cho hidden input)
 $room_id = $_GET['room_id'] ?? '';
-
-// Nếu có ID phòng, lấy tên phòng để hiển thị
 $room_name = 'Phòng';
+$room_quantity = 0;
+// Lấy ngày từ URL nếu có (từ trang tìm kiếm)
+$url_checkin = $_GET['checkin'] ?? '';
+$url_checkout = $_GET['checkout'] ?? '';
+
 if ($room_id) {
-    $stmt_room = $conn->prepare("SELECT room_name FROM rooms WHERE id = ?");
+    $stmt_room = $conn->prepare("SELECT room_name, quantity FROM rooms WHERE id = ?");
     $stmt_room->bind_param("i", $room_id);
     $stmt_room->execute();
     $result_room = $stmt_room->get_result();
-    if ($result_room->num_rows > 0) {
-        $room_name = $result_room->fetch_assoc()['room_name'];
-    }
+    $room_data = $result_room->fetch_assoc();
+    $room_name = $room_data['room_name'] ?? 'Phòng';
     $stmt_room->close();
 }
 
-// Lấy thông báo lỗi/thành công từ session (nếu có)
 $session_errors = $_SESSION['errors'] ?? [];
 $session_message = $_SESSION['message'] ?? '';
 unset($_SESSION['errors']);
 unset($_SESSION['message']);
 
+$page_title = 'Đặt phòng - ' . htmlspecialchars($room_name); // Đã là tiếng Việt
+ob_start();
 ?>
-<!DOCTYPE html>
-<html lang="vi">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Đặt phòng VIP: <?= htmlspecialchars($room_name) ?></title>
-    <link rel="stylesheet" href="../assets/style.css">
     <style>
-        /* ==================================== */
-        /* CSS FORM ĐẶT PHÒNG VIP PRO            */
-        /* ==================================== */
-        :root {
-            --color-primary: #d4af37; 
-            --color-text-light: #fff; 
-            --color-bg-form: rgba(0, 0, 0, 0.7); 
-            --color-error: #e74c3c;
-            --color-success: #2ecc71;
-            --spacing-md: 1.5rem;
-        }
-
-        /* Thêm style cho body/container để đồng bộ với giao diện chung */
-        body {
-            background-color: #121212; 
-            background: url('../assets/img/bg1.png') no-repeat center center fixed;
-            background-size: cover;
-            color: var(--color-text-light);
-        }
-        body::before {
-            content: '';
-            position: fixed;
-            top: 0; left: 0; right: 0; bottom: 0;
-            background-color: rgba(0, 0, 0, 0.4);
-            z-index: -1;
-        }
-
-        .container {
-            width: 90%;
-            max-width: 600px;
-            margin: 50px auto;
-            padding: 40px;
-            background: var(--color-bg-form);
-            border-radius: 15px;
-            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.8);
-            backdrop-filter: blur(5px); /* Hiệu ứng mờ ảo VIP */
-            border: 2px solid var(--color-primary);
-        }
-
-        h2 {
-            text-align: center;
-            margin-bottom: 30px;
-            font-size: 2rem;
-            color: var(--color-primary);
-            border-bottom: 3px solid var(--color-primary);
-            display: block; 
-            padding-bottom: 10px;
-        }
-
-        /* Group input */
-        .form-group {
-            margin-bottom: var(--spacing-md);
+        .content-wrapper {
             display: flex;
-            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding-top: 40px;
+            padding-bottom: 40px;
         }
-        
-        .form-group label {
-            font-weight: 600;
-            margin-bottom: 8px;
-            color: var(--color-text-light);
-        }
-
-        .form-group input[type="text"],
-        .form-group input[type="email"],
-        .form-group input[type="date"] {
-            padding: 12px;
-            border: 1px solid var(--color-primary);
-            border-radius: 8px;
-            background: rgba(255, 255, 255, 0.05);
-            color: var(--color-text-light);
-            font-size: 1rem;
-            transition: border-color 0.3s, box-shadow 0.3s;
-        }
-
-        .form-group input:focus {
-            outline: none;
-            border-color: var(--color-primary);
-            box-shadow: 0 0 10px rgba(212, 175, 55, 0.5);
-        }
-
-        /* Nút */
-        button[type="submit"] {
+        .booking-container {
+            background: #ffffff;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            padding: 30px;
+            max-width: 500px;
             width: 100%;
+            color: #333; /* Đổi màu chữ trong form thành màu tối để dễ đọc */
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        .booking-header {
+            background: linear-gradient(90deg, #007bff, #0056b3);
+            color: #fff;
             padding: 15px;
-            background: var(--color-primary);
+            border-radius: 15px 15px 0 0;
+            text-align: center;
+            margin: -30px -30px 20px -30px;
+        }
+        .form-label {
+            font-weight: 500;
+            color: #333;
+        }
+        .form-control {
+            border-radius: 10px;
+            border-color: #ced4da;
+            padding: 12px;
+            transition: all 0.3s ease;
+        }
+        .form-control:focus {
+            border-color: #007bff;
+            box-shadow: 0 0 8px rgba(0, 123, 255, 0.3);
+            background-color: #f8f9fa;
+        }
+        .btn-primary {
+            background: linear-gradient(90deg, #007bff, #0056b3);
             border: none;
-            color: black;
-            border-radius: 8px;
-            font-weight: bold;
-            font-size: 1.1rem;
-            cursor: pointer;
-            transition: 0.3s;
-            text-transform: uppercase;
-            margin-top: 10px;
+            padding: 12px;
+            font-weight: 600;
+            border-radius: 10px;
+            transition: all 0.3s ease;
         }
-        button[type="submit"]:hover {
-            background: #b7950b;
+        .btn-primary:hover {
+            background: linear-gradient(90deg, #0056b3, #003366);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 123, 255, 0.4);
         }
-        
-        /* Thông báo */
-        .message-box {
-            padding: 15px;
+        .btn-link {
+            color: #007bff;
+            text-decoration: none;
+        }
+        .btn-link:hover {
+            color: #0056b3;
+            text-decoration: underline;
+        }
+        .alert {
+            border-radius: 10px;
             margin-bottom: 20px;
-            border-radius: 8px;
-            font-weight: bold;
         }
-        .message-success {
-            background: var(--color-success);
-            color: white;
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
         }
-        .message-error {
-            background: var(--color-error);
-            color: white;
+        @media (max-width: 576px) {
+            .booking-container {
+                margin: 20px;
+                padding: 20px;
+            }
+            .booking-header {
+                margin: -20px -20px 20px -20px;
+            }
         }
     </style>
-</head>
-<body>
-<div class="container">
-    <h2>Đặt phòng cho: <?= htmlspecialchars($room_name) ?></h2>
-
-    <?php if ($session_message): ?>
-        <div class="message-box message-success">
-            <?= $session_message ?>
+<?php 
+$extra_css = ob_get_clean();
+include_once(__DIR__ . '/header.php'); 
+?>
+    <main class="content-wrapper">
+        <div class="booking-container">
+            <div class="booking-header">
+                <h2>📅 Đặt phòng: <?= htmlspecialchars($room_name) ?></h2>
+            </div>
+            <?php if ($session_message): ?>
+                <div class="alert alert-success"><?= htmlspecialchars($session_message) ?></div>
+            <?php endif; ?>
+            <?php if (!empty($session_errors)): ?>
+                <div class="alert alert-danger">
+                    <ul>
+                        <?php foreach ($session_errors as $err): ?>
+                            <li><?= htmlspecialchars($err) ?></li>
+                        <?php endforeach; ?>
+                    </ul>
+                </div>
+            <?php endif; ?>
+            <form method="post" class="needs-validation" novalidate>
+                <input type="hidden" name="room_id" value="<?= htmlspecialchars($room_id) ?>">
+                <div class="mb-3">
+                    <label for="name" class="form-label">Họ tên:</label>
+                    <input type="text" id="name" name="name" class="form-control" required
+                           value="<?= htmlspecialchars($_POST['name'] ?? (isset($_SESSION['customer']) ? $customer_name : '')) ?>" 
+                           placeholder="Tên đầy đủ của bạn">
+                </div>
+                <div class="mb-3">
+                    <label for="phone" class="form-label">SĐT:</label>
+                    <input type="text" id="phone" name="phone" class="form-control" required 
+                           value="<?= htmlspecialchars($_POST['phone'] ?? '') ?>" placeholder="Số điện thoại liên hệ">
+                </div>
+                <div class="mb-3">
+                    <label for="email" class="form-label">Thư điện tử (Email):</label>
+                    <input type="email" id="email" name="email" class="form-control" required 
+                           value="<?= htmlspecialchars($_POST['email'] ?? '') ?>" placeholder="Email để nhận xác nhận">
+                </div>
+                <div class="mb-3">
+                    <label for="checkin" class="form-label">Ngày đến:</label>
+                    <input type="date" id="checkin" name="checkin" class="form-control" required
+                           value="<?= htmlspecialchars($_POST['checkin'] ?? $url_checkin) ?>" min="<?= date('Y-m-d') ?>">
+                </div>
+                <div class="mb-3">
+                    <label for="checkout" class="form-label">Ngày đi:</label>
+                    <input type="date" id="checkout" name="checkout" class="form-control" required
+                           value="<?= htmlspecialchars($_POST['checkout'] ?? $url_checkout) ?>" min="<?= date('Y-m-d', strtotime('+1 day')) ?>">
+                </div>
+                <button type="submit" name="book" class="btn btn-primary w-100">HOÀN TẤT ĐẶT PHÒNG</button>
+            </form>
+            <a href="index.php" class="btn btn-link mt-3">⬅ Quay lại trang chủ</a>
         </div>
-    <?php endif; ?>
-
-    <?php if (!empty($session_errors)): ?>
-        <div class="message-box message-error">
-            <ul>
-                <?php foreach ($session_errors as $err): ?>
-                    <li><?= htmlspecialchars($err) ?></li>
-                <?php endforeach; ?>
-            </ul>
-        </div>
-    <?php endif; ?>
-
-    <form method="post">
-        <input type="hidden" name="room_id" value="<?= htmlspecialchars($room_id) ?>">
-
-        <div class="form-group">
-            <label for="name">Họ tên:</label>
-            <input type="text" id="name" name="name" required 
-                value="<?= htmlspecialchars($_POST['name'] ?? '') ?>" placeholder="Tên đầy đủ của bạn">
-        </div>
-
-        <div class="form-group">
-            <label for="phone">SĐT:</label>
-            <input type="text" id="phone" name="phone" required 
-                value="<?= htmlspecialchars($_POST['phone'] ?? '') ?>" placeholder="Số điện thoại liên hệ">
-        </div>
-
-        <div class="form-group">
-            <label for="email">Email:</label>
-            <input type="email" id="email" name="email" required 
-                value="<?= htmlspecialchars($_POST['email'] ?? '') ?>" placeholder="Email để nhận xác nhận">
-        </div>
-
-        <div class="form-group">
-            <label for="checkin">Ngày đến:</label>
-            <input type="date" id="checkin" name="checkin" required 
-                value="<?= htmlspecialchars($_POST['checkin'] ?? date('Y-m-d')) ?>"
-                min="<?= date('Y-m-d') ?>">
-        </div>
-
-        <div class="form-group">
-            <label for="checkout">Ngày đi:</label>
-            <input type="date" id="checkout" name="checkout" required 
-                value="<?= htmlspecialchars($_POST['checkout'] ?? date('Y-m-d', strtotime('+1 day'))) ?>"
-                min="<?= date('Y-m-d', strtotime('+1 day')) ?>">
-        </div>
-
-        <button type="submit" name="book">HOÀN TẤT ĐẶT PHÒNG</button>
-    </form>
-    
-    <p style="text-align: center; margin-top: 20px;">
-        <a href="index.php" style="color: var(--color-primary); text-decoration: none;">
-            ⬅ Quay lại trang chủ
-        </a>
-    </p>
+    </main>
 </div>
-</body>
-</html>
+<?php 
+include_once(__DIR__ . '/footer.php'); 
+?>

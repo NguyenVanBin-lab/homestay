@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<!-- saved from url=(0057)http://localhost/project_tour/public/tour_detail.php?id=7 -->
+<html lang="vi"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tour Du Lịch</title>
+  <link rel="stylesheet" href="./Tour Du Lịch_files/style.css">
+  <link rel="stylesheet" href="./Tour Du Lịch_files/header.css">
+  <link rel="stylesheet" href="./Tour Du Lịch_files/index.css">
+</head>
+<body>
+  <header class="airbnb-header">
+    <div class="header-container">
+      <a href="http://localhost/project_tour/public/index.php" class="logo">
+        <img src="./Tour Du Lịch_files/logo.png" alt="VietTravel Logo" class="logo-image">
+      </a>
+      <nav class="header-nav">
+                  <span class="nav-link" onclick="openModal(&#39;login&#39;)">Đăng nhập</span>
+          <span class="nav-link primary" onclick="openModal(&#39;register&#39;)">Đăng ký</span>
+              </nav>
+    </div>
+  </header>
+  
+  <!--  Modal đăng nhập -->
+  <div id="loginModal" class="modal-overlay">
+    <div class="modal">
+      <button class="modal-close" onclick="closeModal(&#39;login&#39;)">×</button>
+      <div class="modal-header">
+        <h2>Đăng nhập</h2>
+        <p>Chào mừng bạn trở lại</p>
+      </div>
+      <div class="modal-body">
+        <div id="loginAlert" class="alert" style="display:none;"></div>
+        <form id="loginForm">
+          <div class="form-group">
+            <label for="loginEmail">Email</label>
+            <input type="email" id="loginEmail" name="email" class="form-control" required="" placeholder="Nhập email của bạn">
+          </div>
+          <div class="form-group">
+            <label for="loginPassword">Mật khẩu</label>
+            <input type="password" id="loginPassword" name="password" class="form-control" required="" placeholder="Nhập mật khẩu">
+          </div>
+          <button type="submit" class="btn-modal">Đăng nhập</button>
+        </form>
+        <div class="modal-footer">
+          <p>Chưa có tài khoản? <a onclick="switchToRegister()">Đăng ký ngay</a></p>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <!--  Modal đăng kí -->
+  <div id="registerModal" class="modal-overlay">
+    <div class="modal">
+      <button class="modal-close" onclick="closeModal(&#39;register&#39;)">×</button>
+      <div class="modal-header">
+        <h2>Đăng ký</h2>
+        <p>Tạo tài khoản mới để bắt đầu hành trình</p>
+      </div>
+      <div class="modal-body">
+        <div id="registerAlert" class="alert" style="display:none;"></div>
+        <form id="registerForm">
+          <div class="form-group">
+            <label for="registerName">Họ và tên</label>
+            <input type="text" id="registerName" name="name" class="form-control" required="" placeholder="Nhập họ và tên của bạn">
+          </div>
+          <div class="form-group">
+            <label for="registerEmail">Email</label>
+            <input type="email" id="registerEmail" name="email" class="form-control" required="" placeholder="Nhập email của bạn">
+          </div>
+          <div class="form-group">
+            <label for="registerPhone">Số điện thoại</label>
+            <input type="tel" id="registerPhone" name="phone" class="form-control" placeholder="Nhập số điện thoại">
+          </div>
+          <div class="form-group">
+            <label for="registerPassword">Mật khẩu</label>
+            <input type="password" id="registerPassword" name="password" class="form-control" required="" placeholder="Tạo mật khẩu">
+          </div>
+          <button type="submit" class="btn-modal">Đăng ký tài khoản</button>
+        </form>
+        <div class="modal-footer">
+          <p>Đã có tài khoản? <a onclick="switchToLogin()">Đăng nhập ngay</a></p>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <script>
+    function toggleProfileDropdown() {
+      const dropdown = document.getElementById('profileDropdown');
+      dropdown.classList.toggle('active');
+    }
+
+    // Close dropdown when clicking outside
+    document.addEventListener('click', function(e) {
+      const dropdown = document.getElementById('profileDropdown');
+      const toggle = document.querySelector('.profile-toggle');
+      
+      if (dropdown && toggle && !toggle.contains(e.target) && !dropdown.contains(e.target)) {
+        dropdown.classList.remove('active');
+      }
+    });
+
+    function openModal(type) {
+      const modal = document.getElementById(type + 'Modal');
+      modal.classList.add('active');
+      document.body.style.overflow = 'hidden';
+    }
+    
+    function closeModal(type) {
+      const modal = document.getElementById(type + 'Modal');
+      modal.classList.remove('active');
+      document.body.style.overflow = '';
+      clearAlerts();
+    }
+    
+    function switchToRegister() {
+      closeModal('login');
+      setTimeout(() => openModal('register'), 300);
+    }
+    
+    function switchToLogin() {
+      closeModal('register');
+      setTimeout(() => openModal('login'), 300);
+    }
+    
+    function clearAlerts() {
+      document.getElementById('loginAlert').style.display = 'none';
+      document.getElementById('registerAlert').style.display = 'none';
+    }
+    
+    // Đóng hộp thoại khi nhấp ra bên ngoài
+    document.addEventListener('click', function(e) {
+      if (e.target.classList.contains('modal-overlay')) {
+        const activeModal = document.querySelector('.modal-overlay.active');
+        if (activeModal) {
+          activeModal.classList.remove('active');
+          document.body.style.overflow = '';
+          clearAlerts();
+        }
+      }
+    });
+    
+    // Xử lý việc gửi biểu mẫu đăng nhập.
+    document.getElementById('loginForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const formData = new FormData(this);
+      const submitBtn = this.querySelector('button[type="submit"]');
+      const originalText = submitBtn.textContent;
+      
+      submitBtn.textContent = 'Đang đăng nhập...';
+      submitBtn.disabled = true;
+      
+      fetch('login.php', {
+        method: 'POST',
+        body: formData,
+        headers: {
+          'X-Requested-With': 'XMLHttpRequest'
+        }
+      })
+      .then(response => response.text())
+      .then(data => {
+        if (data.trim() === 'SUCCESS') {
+          window.location.reload();
+        } else {
+          const alertDiv = document.getElementById('loginAlert');
+          alertDiv.textContent = 'Email hoặc mật khẩu không đúng.';
+          alertDiv.style.display = 'block';
+        }
+      })
+      .catch(error => {
+        console.error('Error:', error);
+        const alertDiv = document.getElementById('loginAlert');
+        alertDiv.textContent = 'Có lỗi xảy ra. Vui lòng thử lại.';
+        alertDiv.style.display = 'block';
+      })
+      .finally(() => {
+        submitBtn.textContent = originalText;
+        submitBtn.disabled = false;
+      });
+    });
+    
+    //Xử lý việc gửi biểu mẫu đăng ký.
+    document.getElementById('registerForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const formData = new FormData(this);
+      const submitBtn = this.querySelector('button[type="submit"]');
+      const originalText = submitBtn.textContent;
+      
+      submitBtn.textContent = 'Đang đăng ký...';
+      submitBtn.disabled = true;
+      
+      fetch('register.php', {
+        method: 'POST',
+        body: formData,
+        headers: {
+          'X-Requested-With': 'XMLHttpRequest'
+        }
+      })
+      .then(response => response.text())
+      .then(data => {
+        if (data.trim() === 'SUCCESS') {
+          closeModal('register');
+          const loginAlert = document.getElementById('loginAlert');
+          loginAlert.textContent = 'Đăng ký thành công! Vui lòng đăng nhập.';
+          loginAlert.style.display = 'block';
+          openModal('login');
+        } else {
+          const alertDiv = document.getElementById('registerAlert');
+          alertDiv.textContent = 'Email đã được đăng ký.';
+          alertDiv.style.display = 'block';
+        }
+      })
+      .catch(error => {
+        console.error('Error:', error);
+        const alertDiv = document.getElementById('registerAlert');
+        alertDiv.textContent = 'Có lỗi xảy ra. Vui lòng thử lại.';
+        alertDiv.style.display = 'block';
+      })
+      .finally(() => {
+        submitBtn.textContent = originalText;
+        submitBtn.disabled = false;
+      });
+    });
+  </script>
+  <div style="max-width: 1200px; margin: 0 auto; padding: 0 20px;">
+<style>
+.tour-detail-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 40px 20px;
+}
+
+.tour-detail-header {
+    margin-bottom: 40px;
+}
+
+.tour-detail-title {
+    font-size: 32px;
+    font-weight: 600;
+    color: #222;
+    margin-bottom: 16px;
+    line-height: 1.2;
+}
+
+.tour-detail-location {
+    font-size: 18px;
+    color: #717171;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.tour-detail-content {
+    display: grid;
+    grid-template-columns: 1fr 400px;
+    gap: 40px;
+    align-items: start;
+}
+
+.tour-detail-image {
+    width: 100%;
+    height: 400px;
+    object-fit: cover;
+    border-radius: 16px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+}
+
+.tour-detail-info {
+    background: white;
+    border-radius: 16px;
+    padding: 32px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+    border: 1px solid #e0e0e0;
+}
+
+.info-section {
+    margin-bottom: 24px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+.info-section:last-child {
+    margin-bottom: 0;
+    padding-bottom: 0;
+    border-bottom: none;
+}
+
+.info-label {
+    font-size: 14px;
+    color: #717171;
+    margin-bottom: 8px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.info-value {
+    font-size: 16px;
+    color: #222;
+    font-weight: 500;
+}
+
+.tour-price {
+    font-size: 24px;
+    font-weight: 600;
+    color: #222;
+    margin-bottom: 8px;
+}
+
+.tour-dates {
+    font-size: 16px;
+    color: #717171;
+}
+
+.btn-book {
+    display: inline-block;
+    background: #FF385C;
+    color: white;
+    padding: 16px 32px;
+    border-radius: 12px;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 16px;
+    transition: all 0.3s ease;
+    border: none;
+    cursor: pointer;
+    width: 100%;
+    text-align: center;
+    margin-top: 16px;
+}
+
+.btn-book:hover {
+    background: #e31c5f;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(255, 56, 92, 0.3);
+}
+
+.btn-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: #222;
+    text-decoration: none;
+    font-weight: 500;
+    padding: 12px 20px;
+    border-radius: 8px;
+    transition: background-color 0.2s;
+    margin-top: 20px;
+}
+
+.btn-back:hover {
+    background: #f7f7f7;
+}
+
+.tour-description {
+    margin: 30px 0;
+    padding: 25px;
+    background: #f8f9fa;
+    border-radius: 12px;
+    border-left: 4px solid #FF385C;
+}
+
+.tour-description h3 {
+    color: #222;
+    margin-bottom: 15px;
+    font-size: 20px;
+    font-weight: 600;
+}
+
+.tour-description p {
+    line-height: 1.6;
+    color: #555;
+    font-size: 16px;
+    margin-bottom: 15px;
+}
+
+.tour-description ul {
+    margin: 15px 0;
+    padding-left: 20px;
+}
+
+.tour-description li {
+    margin-bottom: 8px;
+    line-height: 1.5;
+}
+
+@media (max-width: 768px) {
+    .tour-detail-content {
+        grid-template-columns: 1fr;
+        gap: 24px;
+    }
+    
+    .tour-detail-title {
+        font-size: 24px;
+    }
+    
+    .tour-detail-image {
+        height: 300px;
+    }
+    
+    .tour-detail-info {
+        padding: 24px;
+    }
+    
+    .tour-description {
+        margin: 20px 0;
+        padding: 20px;
+    }
+}
+</style>
+
+<div class="tour-detail-container">
+    <div class="tour-detail-header">
+        <h1 class="tour-detail-title">Tour Hạ Long - Cát Bà</h1>
+        <div class="tour-detail-location">
+            <span>📍</span>
+            <span>Cát Bà</span>
+        </div>
+    </div>
+    
+    <div class="tour-detail-content">
+        <div>
+            <img src="./Tour Du Lịch_files/Cát Bà.jpg" alt="Tour Hạ Long - Cát Bà" class="tour-detail-image">
+        </div>
+        
+        <div class="tour-detail-info">
+            <div class="info-section">
+                <div class="info-label">Giá tour</div>
+                <div class="tour-price">2.600.000 VNĐ</div>
+                <div class="tour-dates">
+                    📅 18/10/2025 - 20/10/2025                </div>
+            </div>
+            
+            <div class="info-section">
+                <div class="info-label">Hướng dẫn viên</div>
+                <div class="info-value">Đinh Văn Khánh</div>
+                <div class="info-value">📞 0967543210</div>
+            </div>
+            
+            <button class="btn-book" onclick="handleBookTour(7)">Đặt tour ngay</button>
+        </div>
+    </div>
+    
+        <div class="tour-description">
+        <h3>📝 Mô tả tour</h3>
+        <div>💰 Giá tour: 2.190.000đ/khách<br>
+<br>
+📌 Bao gồm:<br>
+<br>
+Xe đưa đón sân bay &amp; tham quan.<br>
+<br>
+Khách sạn 3 sao (phòng 2–3 khách).<br>
+<br>
+Ăn 3 bữa chính + 1 bữa sáng.<br>
+<br>
+Vé VinWonders + cano đi đảo.<br>
+<br>
+HDV suốt tuyến.<br>
+<br>
+📌 Không bao gồm:<br>
+<br>
+Vé máy bay khứ hồi.<br>
+<br>
+VAT 10%, chi phí cá nhân.<br>
+<br>
+⚡ Điều kiện &amp; lưu ý:<br>
+<br>
+Trẻ em &lt;5 tuổi miễn phí, 5–10 tuổi 50%, &gt;10 tuổi như người lớn.<br>
+<br>
+Huỷ tour trước 5 ngày: không mất phí.<br>
+<br>
+3–4 ngày: mất 50%.<br>
+<br>
+&lt;72h: mất 100%.</div>
+    </div>
+        
+    <a href="http://localhost/project_tour/public/index.php" class="btn-back">
+        <span>←</span>
+        <span>Quay lại danh sách tour</span>
+    </a>
+</div>
+
+<script>
+function handleBookTour(tourId) {
+            // User is not logged in, open login modal
+        openModal('login');
+    }
+</script>
+
+  </div> <!-- Close container from header -->
+  <footer class="footer-enhanced">
+    <div class="footer-content">
+      <!-- Quick Links Section -->
+      <div class="footer-section">
+        <h3>🔗 Liên kết nhanh</h3>
+        <ul class="footer-links">
+          <li><a href="http://localhost/project_tour/public/index.php">🏠 Trang chủ</a></li>
+          <li><a href="http://localhost/project_tour/public/index.php">🔍 Tìm phòng</a></li>
+          <li><a href="http://localhost/project_tour/public/booking.php">📅 Phòng đã đặt</a></li>
+          <li><a href="http://localhost/project_tour/public/tour_detail.php?id=7#contact">📞 Liên hệ</a></li>
+        </ul>
+      </div>
+      
+      <!-- Contact Information Section -->
+      <div class="footer-section">
+        <h3>📞 Liên hệ</h3>
+        <ul class="contact-info">
+          <li><span>📍</span> 123 Đường ABC, Quận XYZ, TP.HCM</li>
+          <li><span>📞</span> 0901 234 567</li>
+          <li><span>✉️</span> info@homestay.com</li>
+          <li><span>🕒</span> 24/7 Support</li>
+        </ul>
+      </div>
+    </div>
+    
+    <div class="footer-bottom">
+      <p>© 2025 TourDuLịch - Khám phá Việt Nam</p>
+      <p>Những hành trình đáng nhớ đang chờ đón bạn</p>
+    </div>
+  </footer>
+
+
+</body></html>

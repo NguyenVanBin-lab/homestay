@@ -17,36 +17,14 @@ $result = $conn->query($sql);
 <head>
     <title>Quản lý khách hàng</title>
     <link rel="stylesheet" href="../assets/style.css">
-    <style>
-        table {
-            width: 100%;
-            border-collapse: collapse;
-        }
-        th {
-            background: #3498db;
-            color: white;
-        }
-        td, th {
-            padding: 10px;
-            border: 1px solid #ddd;
-            text-align: center;
-        }
-        .btn-back {
-            display: inline-block;
-            margin-top: 15px;
-            padding: 8px 12px;
-            background: #2ecc71;
-            color: white;
-            text-decoration: none;
-            border-radius: 5px;
-        }
-        .btn-back:hover {
-            background: #27ae60;
-        }
-    </style>
+    <link rel="stylesheet" href="includes/admin.css">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 </head>
 <body>
-<div class="container">
+<div class="container admin-area">
+    <div class="layout">
+        <?php include __DIR__ . '/includes/sidebar.php'; ?>
+        <div class="main-panel">
     <h2>Danh sách khách hàng</h2>
     <table>
         <tr>
@@ -65,7 +43,10 @@ $result = $conn->query($sql);
         <?php } ?>
     </table>
 
-    <a class="btn-back" href="dashboard.php">⬅ Quay lại Dashboard</a>
+
+        </div> <!-- end main-panel -->
+    </div> <!-- end layout -->
 </div>
 </body>
 </html>
+

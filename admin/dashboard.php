@@ -2,192 +2,165 @@
 session_start();
 include("../config/db.php");
 
-// Nếu chưa đăng nhập thì quay lại login
-if (!isset($_SESSION['admin'])) {
-    header("Location: login.php");
-    exit();
+// Helper functions
+if (!function_exists('isAdmin')) {
+    function isAdmin() {
+        return isset($_SESSION['admin']) && !empty($_SESSION['admin']);
+    }
+}
+if (!function_exists('executeQuery')) {
+    function executeQuery($sql) {
+        global $conn;
+        return $conn->query($sql);
+    }
+}
+if (!function_exists('formatPrice')) {
+    function formatPrice($amount) {
+        if ($amount === null) $amount = 0;
+        return number_format((float)$amount, 0, ',', '.') . ' ₫';
+    }
+}
+if (!function_exists('redirect')) {
+    function redirect($url) { header("Location: $url"); exit(); }
 }
 
-// Lấy thống kê
-$room_count = $conn->query("SELECT COUNT(*) AS total FROM rooms")->fetch_assoc()['total'];
-$customer_count = $conn->query("SELECT COUNT(*) AS total FROM customers")->fetch_assoc()['total'];
-$booking_count = $conn->query("SELECT COUNT(*) AS total FROM bookings")->fetch_assoc()['total'];
+if (!isAdmin()) {
+    $_SESSION['error_message'] = "Bạn không có quyền truy cập trang quản trị!";
+    redirect('login.php');
+}
 
-$pending_booking = $conn->query("SELECT COUNT(*) AS total FROM bookings WHERE status='pending'")->fetch_assoc()['total'];
-$confirmed_booking = $conn->query("SELECT COUNT(*) AS total FROM bookings WHERE status='confirmed'")->fetch_assoc()['total'];
+// Fetch stats
+$total_users = executeQuery("SELECT COUNT(*) as count FROM customers")->fetch_assoc()['count'] ?? 0;
+$total_rooms = executeQuery("SELECT COUNT(*) as count FROM rooms")->fetch_assoc()['count'] ?? 0;
+$total_bookings = executeQuery("SELECT COUNT(*) as count FROM bookings")->fetch_assoc()['count'] ?? 0;
+$pending_booking = executeQuery("SELECT COUNT(*) as count FROM bookings WHERE status='pending'")->fetch_assoc()['count'] ?? 0;
+$confirmed_booking = executeQuery("SELECT COUNT(*) as count FROM bookings WHERE status='confirmed'")->fetch_assoc()['count'] ?? 0;
+
+$revenue_sql = "SELECT SUM(r.price * GREATEST(DATEDIFF(b.checkout, b.checkin), 1)) AS revenue
+                FROM bookings b
+                JOIN rooms r ON b.room_id = r.id
+                WHERE b.status = 'confirmed'";
+$revenue_result = executeQuery($revenue_sql);
+$total_revenue = 0;
+if ($revenue_result) {
+    $row = $revenue_result->fetch_assoc();
+    $total_revenue = $row['revenue'] ?? 0;
+}
+
+$recent_bookings_sql = "SELECT b.*, c.name as full_name, r.room_name as room_name
+                        FROM bookings b
+                        JOIN customers c ON b.customer_id = c.id
+                        JOIN rooms r ON b.room_id = r.id
+                        ORDER BY b.id DESC
+                        LIMIT 5";
+$recent_bookings = executeQuery($recent_bookings_sql);
+$booking_stats = executeQuery("SELECT status, COUNT(*) as count FROM bookings GROUP BY status");
+
 ?>
 <!DOCTYPE html>
 <html>
 <head>
     <title>Admin Dashboard</title>
     <link rel="stylesheet" href="../assets/style.css">
+    <link rel="stylesheet" href="includes/admin.css">
     <style>
-        body {
-        background: url('../assets/img/bg2.png') no-repeat center center fixed;
-
-    background-size: cover; /* Ảnh phủ toàn màn hình */
-    color: #fff; /* Chữ mặc định màu trắng để nổi bật trên nền */
-    line-height: 1.6;
-            font-family: "Poppins", sans-serif;
-        
-            margin: 0;
-            padding: 0;
-            color: #333;
-        }
-
-        .container {
-            width: 90%;
-            max-width: 1000px;
-            margin: 50px auto;
-            background: #fff;
-            border-radius: 20px;
-            box-shadow: 0 6px 20px rgba(0,0,0,0.1);
-            padding: 40px;
-            animation: fadeIn 0.6s ease-in-out;
-        }
-
-        h2 {
-            font-size: 26px;
-            color: #34495e;
-        }
-
-        .btn-main {
-            padding: 10px 18px;
-            background: #3498db;
-            color: white;
-            border-radius: 8px;
-            text-decoration: none;
-            font-weight: 500;
-            transition: 0.3s ease;
-        }
-        .btn-main:hover {
-            background: #2980b9;
-            transform: scale(1.05);
-        }
-
-        .logout {
-            float: right;
-            margin-top: -40px;
-        }
-        .logout a {
-            padding: 8px 16px;
-            background: #e74c3c;
-            color: white;
-            border-radius: 8px;
-            text-decoration: none;
-            font-weight: 500;
-            transition: 0.3s ease;
-        }
-        .logout a:hover {
-            background: #c0392b;
-            transform: scale(1.05);
-        }
-
-        .card-container {
-            display: flex;
-            gap: 20px;
-            margin-top: 30px;
-            flex-wrap: wrap;
-        }
-        .card {
-            flex: 1;
-            background: linear-gradient(135deg, #f5d020, #f53803);
-            color: white;
-            padding: 30px 20px;
-            border-radius: 16px;
-            text-align: center;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
-            transition: transform 0.3s ease, box-shadow 0.3s ease;
-        }
-        .card:nth-child(2) {
-            background: linear-gradient(135deg, #667eea, #764ba2);
-        }
-        .card:nth-child(3) {
-            background: linear-gradient(135deg, #00b09b, #96c93d);
-        }
-        .card:hover {
-            transform: translateY(-8px);
-            box-shadow: 0 8px 20px rgba(0,0,0,0.2);
-        }
-        .card h3 {
-            margin: 0;
-            font-size: 32px;
-            font-weight: bold;
-        }
-        .card p {
-            margin-top: 8px;
-            font-size: 16px;
-        }
-
-        ul {
-            list-style: none;
-            padding: 0;
-            margin-top: 25px;
-        }
-        ul li {
-            margin: 10px 0;
-        }
-        ul li a {
-            display: inline-block;
-            background: #2ecc71;
-            color: white;
-            padding: 10px 16px;
-            border-radius: 8px;
-            text-decoration: none;
-            font-weight: 500;
-            transition: 0.3s ease;
-        }
-        ul li a:hover {
-            background: #27ae60;
-            transform: scale(1.05);
-        }
-
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(20px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
+        body { margin: 0; padding: 0; font-family: "Poppins", sans-serif; }
     </style>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 </head>
 <body>
-<div class="container">
-    <a href="../public/index.php" class="btn-main" style="display:inline-block;margin-bottom:24px;">🏠 Về trang chính</a>
-    <h2>Xin chào, <?= $_SESSION['admin'] ?> 👋</h2>
-    <div class="logout">
-        <a href="logout.php">Đăng xuất</a>
-    </div>
+<div class="container admin-area admin-dashboard">
+    <div class="layout">
+        <?php include __DIR__ . '/includes/sidebar.php'; ?>
+        <div class="main-panel">
+            <div class="panel-header">
+                <a href="../public/index.php" class="btn-main btn-home">🏠 Về trang chính</a>
+                <h2 class="greeting">Xin chào, <?= htmlspecialchars($_SESSION['admin']) ?> 👋</h2>
+            </div>
 
-    <div class="card-container">
-        <div class="card">
-            <h3><?= $room_count ?></h3>
-            <p>Tổng số phòng</p>
-        </div>
-        <div class="card">
-            <h3><?= $customer_count ?></h3>
-            <p>Tổng khách hàng</p>
-        </div>
-        <div class="card">
-            <h3><?= $booking_count ?></h3>
-            <p>Tổng lượt đặt phòng</p>
-        </div>
-    </div>
+            <div class="stats-grid">
+                <div class="stat-card gradient-indigo">
+                    <div class="stat-value"><?= $total_users ?></div>
+                    <div class="stat-label">Tổng người dùng</div>
+                </div>
+                <div class="stat-card gradient-green">
+                    <div class="stat-value"><?= $total_rooms ?></div>
+                    <div class="stat-label">Tổng phòng</div>
+                </div>
+                <div class="stat-card gradient-sun">
+                    <div class="stat-value"><?= $total_bookings ?></div>
+                    <div class="stat-label">Tổng đặt phòng</div>
+                </div>
+                <div class="stat-card gradient-blue">
+                    <div class="stat-value"><?= formatPrice($total_revenue) ?></div>
+                    <div class="stat-label">Tổng doanh thu</div>
+                </div>
+            </div>
 
-    <div class="card-container">
-        <div class="card">
-            <h3><?= $pending_booking ?></h3>
-            <p>Đặt phòng đang chờ</p>
-        </div>
-        <div class="card">
-            <h3><?= $confirmed_booking ?></h3>
-            <p>Đặt phòng đã xác nhận</p>
-        </div>
-    </div>
+            <div class="content-grid">
+                <div class="card block card-stats">
+                    <div class="card-title">Thống kê đặt phòng</div>
+                    <div class="table-responsive">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th class="text-left">Trạng thái</th>
+                                    <th class="text-right">Số lượng</th>
+                                    <th class="text-right">Tỷ lệ</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                            <?php while ($stat = $booking_stats->fetch_assoc()):
+                                $percentage = $total_bookings > 0 ? ($stat['count'] / $total_bookings) * 100 : 0;
+                            ?>
+                                <tr>
+                                    <td><?= htmlspecialchars($stat['status']) ?></td>
+                                    <td class="text-right"><?= $stat['count'] ?></td>
+                                    <td class="text-right"><?= number_format($percentage,1) ?>%</td>
+                                </tr>
+                            <?php endwhile; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
 
-    <h3>🧭 Điều hướng nhanh</h3>
-    <ul>
-        <li><a href="rooms.php">Quản lý phòng</a></li>
-        <li><a href="customers.php">Quản lý khách hàng</a></li>
-        <li><a href="bookings.php">Quản lý đặt phòng</a></li>
-    </ul>
+                <div class="card block card-recent">
+                    <div class="card-title">Đặt phòng gần đây</div>
+                    <?php if ($recent_bookings && $recent_bookings->num_rows > 0): ?>
+                    <div class="table-responsive">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Khách hàng</th>
+                                    <th>Phòng</th>
+                                    <th>Ngày đặt</th>
+                                    <th>Trạng thái</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                            <?php while ($booking = $recent_bookings->fetch_assoc()):
+                                $date_to_show = $booking['checkin'] ?? $booking['checkout'] ?? null;
+                                $status = $booking['status'];
+                                switch ($status) { case 'confirmed': $lbl='Đã xác nhận'; break; case 'pending': $lbl='Đang chờ'; break; case 'cancelled': $lbl='Đã hủy'; break; default: $lbl = htmlspecialchars($status); }
+                            ?>
+                                <tr>
+                                    <td><?= htmlspecialchars($booking['full_name']) ?></td>
+                                    <td><?= htmlspecialchars($booking['room_name']) ?></td>
+                                    <td><?= $date_to_show ? date('d/m/Y', strtotime($date_to_show)) : '-' ?></td>
+                                    <td><?= $lbl ?></td>
+                                </tr>
+                            <?php endwhile; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                    <?php else: ?>
+                        <p class="muted">Chưa có đặt phòng nào.</p>
+                    <?php endif; ?>
+                </div>
+            </div>
+
+        </div> <!-- end main-panel -->
+    </div> <!-- end layout -->
 </div>
 </body>
 </html>

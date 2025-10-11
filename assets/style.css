@@ -3,346 +3,220 @@
     margin: 0;
     padding: 0;
     box-sizing: border-box;
-    font-family: 'Poppins', sans-serif;
+}
+
+/* Biến CSS */
+:root {
+    --color-primary: #007bff; /* Màu xanh Bootstrap */
+    --color-text-light: #e0e0e0; /* Chữ màu xám nhạt */
+    --color-bg-dark: #121212; /* Nền màu đen/xám rất tối */
+    --border-radius-md: 8px;
+    --border-radius-lg: 15px;
+    --shadow-light: 0 6px 16px rgba(0, 0, 0, 0.2);
 }
 
 /* Body */
 body {
-        background: url('../assets/img/bg1.png') no-repeat center center fixed;
-
-    background-size: cover; /* Ảnh phủ toàn màn hình */
-    color: #fff; /* Chữ mặc định màu trắng để nổi bật trên nền */
+    font-family: 'Poppins', sans-serif;
+    background-color: var(--color-bg-dark);
+    background-image: none;
+    color: var(--color-text-light);
     line-height: 1.6;
+    padding-top: 80px;
 }
 
-/* Container chính */
+/* Container */
 .container {
-    width: 90%;
-    max-width: 1200px;
+    width: 100%;
+    max-width: 1400px; /* Tăng giới hạn chiều rộng */
     margin: auto;
-    padding: 30px 0;
+    padding-right: 15px; /* Thêm padding ngang */
+    padding-left: 15px;
 }
 
-/* Tiêu đề */
-h2 {
-    text-align: center;
-    margin-bottom: 30px;
-    font-size: 2rem;
-    color: white;
-    font-weight: 600;
-    letter-spacing: 1px;
-    border-bottom: 3px solid #d4af37; /* vàng ánh kim */
-    display: inline-block;
-    padding-bottom: 10px;
+/* Header */
+.header {
+    /* Các style cũ đã được chuyển vào header.php, 
+       đảm bảo header chiếm toàn bộ chiều rộng */
+    width: 100%;
+    position: sticky;
+    top: 0;
+    z-index: 1030;
 }
 
-/* Search box */
-.search-box {
-    background: black;
-    padding: 20px;
-    margin-bottom: 30px;
-    border-radius: 12px;
-    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
-    text-align: center;
+.header-logo img {
+    height: 50px;
+    transition: transform 0.3s;
 }
-.search-box input {
-    padding: 10px;
-    border: 1px solid #fdfcfc;
-    border-radius: 8px;
+.header-logo img:hover {
+    transform: scale(1.1);
 }
-.search-box button {
+
+.main-nav a {
+    color: var(--color-text-light);
+    text-decoration: none;
+    font-weight: 500;
+    font-size: 1rem;
+    padding: 0 10px;
+}
+.main-nav a:hover {
+    color: var(--color-primary);
+}
+
+.topbar-login .btn-login, .topbar-login .btn-register {
     padding: 10px 20px;
-    background: #d4af37;
-    border: none;
-    color: black;
-    border-radius: 8px;
-    font-weight: bold;
-    cursor: pointer;
-    transition: 0.3s;
+    background: var(--color-primary);
+    color: #fff;
+    border-radius: var(--border-radius-md);
+    text-decoration: none;
+    margin-left: 10px;
 }
-.search-box button:hover {
-    background: #b7950b;
+.topbar-login .btn-login:hover, .topbar-login .btn-register:hover {
+    background: #0056b3;
 }
 
-/* Card phòng */
+/* Sidebar */
+.offcanvas {
+    background-color: #f8f9fa;
+}
+.offcanvas-title {
+    color: var(--color-primary);
+}
+.list-group-item a {
+    color: var(--color-text-light);
+}
+.list-group-item a:hover {
+    color: var(--color-primary);
+}
+
+/* Room List */
 .room-list {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
     gap: 25px;
 }
 .room-card {
-    background: black;
-    border-radius: 15px;
+    display: flex; /* Bật Flexbox */
+    flex-direction: column; /* Sắp xếp các mục theo chiều dọc */
+    background: #1a1a1a; /* Nền xám tối cho thẻ phòng */
+    border-radius: var(--border-radius-lg);
     overflow: hidden;
-    box-shadow: 0 6px 16px rgba(16, 15, 15, 0.15);
-    transition: transform 0.3s;
-}
-.room-card:hover {
-    transform: translateY(-8px);
+    box-shadow: var(--shadow-light);
+    border: 1px solid rgba(255, 255, 255, 0.1); /* Thêm viền nhẹ */
+    color: var(--color-text-light); /* Đảm bảo chữ bên trong có màu sáng */
 }
 .room-card img {
     width: 100%;
     height: 200px;
     object-fit: cover;
 }
-.room-card h3 {
-    font-size: 1.5rem;
+.room-info {
+    display: flex; /* Bật Flexbox cho phần thông tin */
+    flex-direction: column; /* Sắp xếp các mục theo chiều dọc */
+    flex-grow: 1; /* Cho phép phần này co giãn để lấp đầy không gian */
     padding: 15px;
-    color: #e3c30a;
-    font-weight: bold;
 }
-.room-card p {
-    padding: 0 15px 10px;
-    font-size: 1rem;
-    color: white;
-}
-.room-card .btn {
-    display: block;
-    text-align: center;
-    background: #d4af37;
-    color: black;
-    padding: 12px;
-    margin: 15px;
-    border-radius: 8px;
-    font-weight: bold;
-    text-decoration: none;
-    transition: 0.3s;
-}
-.room-card .btn:hover {
-    background: #b7950b;
-}
-.action-btns {
-    display: flex;
-    gap: 10px;
-    justify-content: center;
-}
-
-.btn-edit, .btn-delete {
-    padding: 6px 12px;
-    border-radius: 6px;
-    text-decoration: none;
-    font-weight: bold;
-    font-size: 14px;
-    transition: 0.3s;
-}
-
-/* Nút sửa */
-.btn-edit {
-    background: #007bff;
+.btn-booking {
+    margin-top: auto; /* Đẩy các nút hành động xuống dưới cùng */
+    display: inline-block;
+    padding: 10px 20px;
+    background: var(--color-primary);
     color: #fff;
-    border: 1px solid #0069d9;
+    border-radius: var(--border-radius-md);
+    text-decoration: none;
 }
-.btn-edit:hover {
+.btn-booking:hover {
     background: #0056b3;
 }
 
-/* Nút xóa */
-.btn-delete {
-    background: #dc3545;
-    color: #fff;
-    border: 1px solid #c82333;
+/* Footer */
+.footer {
+    background: #111111; /* Màu nền đen */
+    color: #e9ecef; /* Màu chữ trắng ngà */
+    padding: 50px 0 0 0;
+    margin-top: 60px;
+    border-top: 1px solid #333; /* Thay đổi border-top cho giống header */
+    box-shadow: 0 -5px 15px rgba(0, 0, 0, 0.3); /* Thêm bóng đổ để nổi bật */
 }
-.btn-delete:hover {
-    background: #a71d2a;
+.footer-content {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 30px;
+    /* Bỏ max-width và margin vì đã có .container bên ngoài */
+    padding-bottom: 40px;
 }
-/* ====== Thanh nút Đăng nhập / Đăng ký ====== */
-.topbar-login {
-        position: absolute;
-        top: 20px;
-        right: 30px;
-        display: flex;
-        gap: 15px;
-        z-index: 100;
-        background: rgba(0,0,0,0.25);
-        border-radius: 30px;
-        box-shadow: 0 4px 16px rgba(212,175,55,0.15);
-        padding: 8px 18px;
-        align-items: center;
-}
-
-@media (max-width: 600px) {
-    .topbar-login {
-        position: static;
-        justify-content: center;
-        margin: 10px 0 0 0;
-        padding: 8px 0;
-        width: 100%;
-        border-radius: 0;
-        box-shadow: none;
-        background: rgba(0,0,0,0.5);
-    }.btn-login, .btn-register {
-    padding: 10px 28px;
-    border-radius: 30px;
-    border: 2px solid rgba(212,175,55,0.7);
-    background: rgba(0,0,0,0.5);
-    color: #f8e287;
+.footer-section h3 {
+    color: var(--color-primary);
+    margin-bottom: 1.2rem;
     font-weight: 600;
-    font-size: 15px;
-    letter-spacing: 0.5px;
-    cursor: pointer;
-    transition: all 0.3s ease;
-    text-transform: uppercase;
-    backdrop-filter: blur(4px);
 }
-
-.btn-login:hover, .btn-register:hover {
-    background: linear-gradient(90deg, #d4af37, #ffdf6c);
-    color: #000;
-    transform: translateY(-2px);
-    box-shadow: 0 0 20px rgba(241,196,15,0.4);
+.footer-section p {
+    line-height: 1.7;
 }
+.footer-links {
+    list-style: none;
+    padding: 0;
 }
-
-
-/* Thêm hiệu ứng khi click */
-.btn-login:active, .btn-register:active {
-    transform: scale(0.97);
+.footer-links a {
+    color: #e9ecef;
+    text-decoration: none;
+    transition: color 0.3s, padding-left 0.3s;
+    display: inline-block;
+    margin-bottom: 0.5rem;
 }
-
-/* ====== Giao diện modal đăng nhập / đăng ký ====== */
-.modal-login {
-    position: fixed;
-    z-index: 1000;
-    left: 0; top: 0;
-    width: 100%; height: 100%;
-    background: rgba(0,0,0,0.6);
-    display: flex;
-    justify-content: center;
-    align-items: center;
+.footer-links a:hover {
+    color: var(--color-primary);
+    padding-left: 5px;
 }
-
-.modal-content {
-    background: rgba(0, 0, 0, 0.9);
-    border: 1px solid #d4af37;
-    border-radius: 15px;
-    padding: 30px;
-    width: 350px;
-    box-shadow: 0 0 20px rgba(212, 175, 55, 0.3);
+.social-links a {
+    display: inline-block;
+    width: 40px;
+    height: 40px;
+    line-height: 40px;
     text-align: center;
-}
-
-.modal-content h3 {
-    color: #d4af37;
-    margin-bottom: 20px;
-}
-
-.modal-content input, .modal-content select {
-    width: 100%;
-    padding: 10px;
-    margin-bottom: 12px;
-    border-radius: 8px;
-    border: 1px solid #d4af37;
-    background: black;
-    color: white;
-}
-
-.modal-content button {
-    width: 100%;
-    background: #d4af37;
-    color: black;
-    padding: 10px;
-    border: none;
-    border-radius: 8px;
-    font-weight: bold;
-    cursor: pointer;
-    transition: 0.3s;
-}
-
-.modal-content button:hover {
-    background: #b7950b;
-}
-
-/* Nút đóng modal */
-.modal-content .close {
-    position: absolute;
-    top: 10px; right: 15px;
-    color: #d4af37;
-    font-size: 24px;
-    cursor: pointer;
-    transition: 0.3s;
-}
-.modal-content .close:hover {
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.1);
     color: #fff;
+    margin-right: 10px;
+    transition: background 0.3s, transform 0.3s;
+}
+.social-links a:hover {
+    background: var(--color-primary);
+    transform: translateY(-3px);
+}
+.footer-map iframe {
+    border-radius: var(--border-radius-md);
+}
+.footer-bottom {
+    text-align: center;
+    padding: 20px 0;
+    margin-top: 40px;
+    border-top: 1px solid #333;
+    color: #6c757d;
 }
 
-/* Hiệu ứng ánh sáng xung quanh container */
-.container::before {
-    content: "";
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 420px;
-    height: 420px;
-    transform: translate(-50%, -50%);
-    background: radial-gradient(circle, rgba(212,175,55,0.2) 0%, rgba(0,0,0,0) 70%);
-    filter: blur(40px);
-    z-index: -1;
+/* Responsive */
+@media (max-width: 768px) {
+    .main-nav {
+        display: none;
+    }
+    .room-list {
+        grid-template-columns: 1fr;
+    }
 }
-
-/* Thêm animation nhẹ khi rê chuột vào */
-.container:hover {
-    box-shadow: 0 0 30px rgba(241, 196, 15, 0.25);
-    transition: box-shadow 0.4s ease;
+.dropdown-menu {
+    animation: fadeIn 0.3s ease-in-out;
 }
-
-/* Cải thiện placeholder */
-input::placeholder {
-    color: #aaa;
-    opacity: 0.8;
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
 }
-
-/* Khi nhấn vào input */
-input:focus::placeholder {
-    color: #f1c40f;
+.card {
+    background-color: #1a1a1a; /* Nền xám tối cho các thẻ card chung */
+    border: 1px solid rgba(255, 255, 255, 0.1); /* Thêm viền nhẹ */
+    animation: fadeIn 0.5s ease-in-out;
 }
-
-/* Cải thiện nút đăng nhập */
-button {
-    background: linear-gradient(90deg, #d4af37, #ffdf6c);
-    color: #000;
-    border: none;
-    border-radius: 25px;
-    padding: 12px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.8px;
-}
-button:hover {
-    background: #f1c40f;
-    box-shadow: 0 0 20px rgba(241,196,15,0.5);
-    transform: translateY(-2px);
-}
-/* Nút Đăng nhập (xanh dương sang trọng) */
-.btn-login {
-    border: 2px solid #007bff;          /* viền xanh */
-    color: #007bff;
-    background: rgba(0,0,0,0.4);
-    transition: all 0.3s ease;
-}
-.btn-login:hover {
-    background: linear-gradient(90deg, #007bff, #00bfff);
-    color: #fff;
-    box-shadow: 0 0 18px rgba(0,123,255,0.5);
-    transform: translateY(-2px);
-}
-
-/* Nút Đăng ký (vàng ánh kim sang trọng) */
-.btn-register {
-    border: 2px solid #d4af37;          /* viền vàng */
-    color: #d4af37;
-    background: rgba(0,0,0,0.4);
-    transition: all 0.3s ease;
-}
-.btn-register:hover {
-    background: linear-gradient(90deg, #d4af37, #ffdf6c);
-    color: #000;
-    box-shadow: 0 0 18px rgba(212,175,55,0.5);
-    transform: translateY(-2px);
-}
-/* Hiệu ứng khi hover nút */
-.btn-login:hover, .btn-register:hover {
-    background: linear-gradient(90deg, #d4af37, #ffdf6c);
-    color: #000;
-    transform: translateY(-2px);
-    box-shadow: 0 0 18px rgba(212,175,55,0.5);
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
 }

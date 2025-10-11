@@ -30,6 +30,7 @@
     <head>
         <title>Đăng ký</title>
         <link rel="stylesheet" href="../assets/style.css">
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
         <style>
             @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap');
             body {
@@ -125,22 +126,36 @@
         </style>
     </head>
     <body>
-    <div class="container">
-        <h2>📝 Đăng ký tài khoản</h2>
-        <form method="post">
-            <input type="text" name="name" placeholder="Họ tên" required><br>
-            <input type="text" name="username" placeholder="Tên đăng nhập" required><br>
-            <input type="email" name="email" placeholder="Email" required><br>
-            <input type="password" name="password" placeholder="Mật khẩu" required><br>
-            <select name="role" required>
-                <option value="customer">Khách hàng</option>
-                <option value="admin">Quản trị viên</option>
-            </select>
-            <button type="submit">Đăng ký</button>
+    <div class="container mt-5">
+    <div class="card shadow p-4">
+        <h2 class="text-center mb-4">📝 Đăng ký tài khoản</h2>
+        <!-- Form như cũ, nhưng thêm class Bootstrap -->
+        <form method="post" class="needs-validation" novalidate>
+            <div class="mb-3">
+                <input type="text" name="name" class="form-control" placeholder="Họ tên" required>
+            </div>
+            <div class="mb-3">
+                <input type="text" name="username" class="form-control" placeholder="Tên đăng nhập" required>
+            </div>
+            <div class="mb-3">
+                <input type="email" name="email" class="form-control" placeholder="Email" required>
+            </div>
+            <div class="mb-3">
+                <input type="password" name="password" class="form-control" placeholder="Mật khẩu" required>
+            </div>
+            <div class="mb-3">
+                <select name="role" class="form-select" required>
+                    <option value="customer">Khách hàng</option>
+                    <option value="admin">Quản trị viên</option>
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary w-100">Đăng ký</button>
         </form>
-        <?php if ($success) echo '<p class="success">'.$success.'</p>'; ?>
-        <?php if ($error) echo '<p class="error">'.$error.'</p>'; ?>
-        <a href="../public/index.php" class="back-home">🏠 Về trang chính</a>
+        <?php if ($success) echo '<div class="alert alert-success mt-3">' . $success . '</div>'; ?>
+        <?php if ($error) echo '<div class="alert alert-danger mt-3">' . $error . '</div>'; ?>
+        <a href="../public/index.php" class="btn btn-link mt-3">🏠 Về trang chính</a>
+    </div>
+</div>
     </div>
     </body>
     </html>

@@ -9,146 +9,298 @@ if (!isset($_SESSION['admin'])) {
     exit();
 }
 
-// Đặt lại AUTO_INCREMENT cho bảng rooms
-$conn->query("ALTER TABLE rooms AUTO_INCREMENT = 1");
-
-// Xóa toàn bộ dữ liệu
-if (isset($_POST['clear_all'])) {
-    $conn->query("DELETE FROM bookings");
-    $conn->query("DELETE FROM customers");
-    $conn->query("DELETE FROM rooms");
-    echo "<p style='color:green'>Đã xóa toàn bộ dữ liệu các bảng!</p>";
-}
-
-// Thêm phòng
-if (isset($_POST['add'])) {
-    $name = $conn->real_escape_string($_POST['room_name']);
-    $price = (int)$_POST['price'];
-    $desc = $conn->real_escape_string($_POST['description']);
-    $img = '';
-
-    if (isset($_FILES['room_img']) && $_FILES['room_img']['error'] == 0) {
-        $img_name = time() . "_" . basename($_FILES['room_img']['name']);
-        $target = "../assets/img/" . $img_name;
-        if (move_uploaded_file($_FILES['room_img']['tmp_name'], $target)) {
-            $img = $img_name;
+// Hàm xử lý upload ảnh
+function handleImageUpload($file_input_name, $current_img = '') {
+    if (isset($_FILES[$file_input_name]) && $_FILES[$file_input_name]['error'] == 0) {
+        $target_dir = "../assets/img/";
+        // Xóa ảnh cũ nếu có
+        if ($current_img && file_exists($target_dir . $current_img)) {
+            unlink($target_dir . $current_img);
+        }
+        // Tạo tên file duy nhất
+        $img_name = uniqid() . '_' . basename($_FILES[$file_input_name]["name"]);
+        $target_file = $target_dir . $img_name;
+        if (move_uploaded_file($_FILES[$file_input_name]["tmp_name"], $target_file)) {
+            return $img_name;
         }
     }
-
-    $sql = "INSERT INTO rooms (room_name, price, description, img) VALUES ('$name','$price','$desc','$img')";
-    $conn->query($sql);
-    header("Location: rooms.php");
-    exit();
+    return $current_img; // Trả về ảnh cũ nếu không có ảnh mới hoặc upload lỗi
 }
 
-// Xóa phòng
-if (isset($_GET['delete'])) {
-    $id = (int)$_GET['delete'];
-    $conn->query("DELETE FROM bookings WHERE room_id=$id");
-    if (!$conn->query("DELETE FROM rooms WHERE id=$id")) {
-        echo "<p style='color:red'>Lỗi khi xóa phòng: " . $conn->error . "</p>";
-    }
-}
-
-// Cập nhật phòng
+// Xử lý Cập nhật phòng
 if (isset($_POST['update'])) {
-    $id = (int)$_POST['edit_id'];
-    $name = $conn->real_escape_string($_POST['room_name']);
-    $price = (int)$_POST['price'];
-    $desc = $conn->real_escape_string($_POST['description']);
-    $img_sql = '';
+    $id = $_POST['edit_id'];
+    $room_name = $_POST['room_name'];
+    $price = $_POST['price'];
+    $quantity = (int)$_POST['quantity'];
+    $description = $_POST['description'];
 
-    if (isset($_FILES['room_img']) && $_FILES['room_img']['error'] == 0) {
-        $img_name = time() . "_" . basename($_FILES['room_img']['name']);
-        $target = "../assets/img/" . $img_name;
-        if (move_uploaded_file($_FILES['room_img']['tmp_name'], $target)) {
-            $img_sql = ", img='$img_name'";
-        }
-    }
+    // Xử lý tiện nghi
+    $amenities = $_POST['amenities'] ?? [];
+    $has_wifi = isset($amenities['wifi']) ? 1 : 0;
+    $has_tv = isset($amenities['tv']) ? 1 : 0;
+    $has_ac = isset($amenities['ac']) ? 1 : 0;
+    $has_heater = isset($amenities['heater']) ? 1 : 0;
+    $has_projector = isset($amenities['projector']) ? 1 : 0;
 
-    $sql = "UPDATE rooms SET room_name='$name', price='$price', description='$desc' $img_sql WHERE id=$id";
-    $conn->query($sql);
+    // Lấy tên ảnh hiện tại
+    $stmt_img = $conn->prepare("SELECT img FROM rooms WHERE id = ?");
+    $stmt_img->bind_param("i", $id);
+    $stmt_img->execute();
+    $current_img = $stmt_img->get_result()->fetch_assoc()['img'] ?? '';
+    $stmt_img->close();
+
+    $img_name = handleImageUpload('room_img', $current_img);
+
+    $stmt = $conn->prepare("UPDATE rooms SET room_name = ?, price = ?, quantity = ?, description = ?, img = ?, has_wifi = ?, has_tv = ?, has_ac = ?, has_heater = ?, has_projector = ? WHERE id = ?");
+    $stmt->bind_param("sdisssiiiii", $room_name, $price, $quantity, $description, $img_name, $has_wifi, $has_tv, $has_ac, $has_heater, $has_projector, $id);
+    $stmt->execute();
     header("Location: rooms.php");
     exit();
 }
 
-$result = $conn->query("SELECT * FROM rooms");
+// Xử lý Xóa toàn bộ
+if (isset($_POST['clear_all'])) {
+    // Cân nhắc: Có thể thêm xóa tất cả file ảnh trong thư mục assets/img
+    $conn->query("DELETE FROM rooms");
+    $conn->query("ALTER TABLE rooms AUTO_INCREMENT = 1");
+    header("Location: rooms.php");
+    exit();
+}
+
+// Xử lý tìm kiếm
+$search_keyword = isset($_GET['search']) ? trim($_GET['search']) : '';
+
+// Đặt lại AUTO_INCREMENT cho bảng rooms
+$sql = "
+    SELECT
+        r.*,
+        (SELECT COUNT(*)
+         FROM bookings b
+         WHERE b.room_id = r.id
+           AND b.status IN ('pending', 'confirmed')
+           AND CURDATE() >= b.checkin
+           AND CURDATE() < b.checkout
+        ) as booked_today
+    FROM rooms r
+    " . (!empty($search_keyword) ? "WHERE r.room_name LIKE ? OR r.description LIKE ?" : "") . "
+    ORDER BY r.id DESC
+";
+
+if (!empty($search_keyword)) {
+    $stmt = $conn->prepare($sql);
+    $search_param = "%$search_keyword%";
+    $stmt->bind_param("ss", $search_param, $search_param);
+    $stmt->execute();
+    $result = $stmt->get_result();
+} else {
+    $result = $conn->query($sql);
+}
+
+// Hàm dịch trạng thái không còn cần thiết cho logic mới này
+// function translate_room_status_to_vietnamese($status) { ... }
 ?>
 <!DOCTYPE html>
 <html>
 <head>
+    <meta charset="utf-8">
     <title>Quản lý phòng</title>
     <link rel="stylesheet" href="../assets/style.css">
+    <link rel="stylesheet" href="includes/admin.css">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 </head>
 <body>
-<div class="container">
-    <form method="post" style="margin-bottom:20px;">
-        <button type="submit" name="clear_all" style="background:red;color:#fff;padding:8px 16px;border:none;border-radius:4px;">Xóa toàn bộ dữ liệu</button>
-    </form>
-    <h2>Danh sách phòng</h2>
-    <table style="margin-bottom:28px;max-width:1000px;width:100%;background:rgba(0,0,0,0.7);border-radius:12px;border:2px solid var(--color-primary);overflow:hidden;">
-        <tr>
-            <th>ID</th><th>Tên phòng</th><th>Giá</th><th>Mô tả</th><th>Ảnh</th><th>Trạng thái</th><th>Hành động</th>
-        </tr>
-        <?php while($row = $result->fetch_assoc()){ ?>
-        <tr>
-            <td><?= $row['id'] ?></td>
-            <td><?= htmlspecialchars($row['room_name']) ?></td>
-            <td><?= $row['price'] ?></td>
-            <td><?= htmlspecialchars($row['description']) ?></td>
-            <td><?php if($row['img']){ ?><img src="../assets/img/<?= $row['img'] ?>" alt="img" style="width:60px;max-height:60px;object-fit:cover;"/><?php } ?></td>
-            <td><?= $row['status'] ?></td>
-            <td>
-                <div class="action-btns">
-                    <a href="rooms.php?edit=<?= $row['id'] ?>" class="btn-edit">✏️ Sửa</a>
-                    <a href="rooms.php?delete=<?= $row['id'] ?>" class="btn-delete" onclick="return confirm('Xóa phòng này?')">🗑️ Xóa</a>
+<div class="container admin-area">
+    <div class="layout">
+        <?php include __DIR__ . '/includes/sidebar.php'; ?>
+        <div class="main-panel">
+            <?php if (isset($_SESSION['message'])): ?>
+                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                    <?= htmlspecialchars($_SESSION['message']); unset($_SESSION['message']); ?>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                 </div>
-            </td>
+            <?php endif; ?>
+            <?php if (isset($_SESSION['error_message'])): ?>
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    <?= htmlspecialchars($_SESSION['error_message']); unset($_SESSION['error_message']); ?>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            <?php endif; ?>
 
-            </td>
-        </tr>
-        <?php } ?>
-    </table>
+            <h2>Danh sách phòng</h2>
+            
+            <!-- Search Form -->
+            <div class="card mb-3">
+                <div class="card-body">
+                    <form method="get" class="row g-3 align-items-center">
+                        <div class="col-md-8">
+                            <input type="text" name="search" value="<?= htmlspecialchars($search_keyword) ?>" class="form-control" placeholder="Tìm kiếm theo tên phòng hoặc mô tả...">
+                        </div>
+                        <div class="col-md-4">
+                            <button type="submit" class="btn btn-primary me-2">🔍 Tìm kiếm</button>
+                            <?php if (!empty($search_keyword)): ?>
+                                <a href="rooms.php" class="btn btn-secondary">Xóa tìm kiếm</a>
+                            <?php endif; ?>
+                        </div>
+                    </form>
+                </div>
+            </div>
 
-    <?php if (isset($_GET['edit'])) {
-        $edit_id = (int)$_GET['edit'];
-        $edit_room = $conn->query("SELECT * FROM rooms WHERE id=$edit_id")->fetch_assoc();
-    ?>
-    <h2>Sửa phòng</h2>
-    <form method="post" enctype="multipart/form-data">
-    <input type="hidden" name="edit_id" value="<?= $edit_room['id'] ?>">
-    <table style="margin-bottom:18px;max-width:480px;width:100%;background:rgba(0,0,0,0.7);border-radius:10px;">
-        <tr><th style="width:140px">Trường</th><th>Giá trị</th></tr>
-        <tr><td>ID</td><td><?= $edit_room['id'] ?></td></tr>
-        <tr><td>Tên phòng</td><td><input type="text" name="room_name" value="<?= htmlspecialchars($edit_room['room_name']) ?>"></td></tr>
-        <tr><td>Giá</td><td><input type="number" name="price" value="<?= $edit_room['price'] ?>"></td></tr>
-        <tr><td>Mô tả</td><td><textarea name="description" style="width:100%;min-height:60px;"><?= htmlspecialchars($edit_room['description']) ?></textarea></td></tr>
-        <tr><td>Ảnh hiện tại</td><td><?php if($edit_room['img']){ ?><img src="../assets/img/<?= $edit_room['img'] ?>" style="width:60px;max-height:60px;object-fit:cover;"/><?php } ?></td></tr>
-        <tr><td>Đổi ảnh mới</td><td><input type="file" name="room_img" accept="image/*"></td></tr>
-        <tr><td colspan="2" style="text-align:center">
-            <button type="submit" name="update">Cập nhật</button>
-            <a href="rooms.php" class="btn-back">Hủy</a>
-        </td></tr>
-    </table>
-    </form>
-    <?php } else { ?>
-    <h2>Thêm phòng mới</h2>
-    <form method="post" enctype="multipart/form-data">
-    <table style="margin-bottom:18px;max-width:480px;width:100%;background:rgba(0,0,0,0.7);border-radius:10px;">
-        <tr><th style="width:140px">Trường</th><th>Nhập thông tin</th></tr>
-        <tr><td>Tên phòng</td><td><input type="text" name="room_name"></td></tr>
-        <tr><td>Giá</td><td><input type="number" name="price"></td></tr>
-        <tr><td>Mô tả</td><td><textarea name="description" style="width:100%;min-height:60px;"></textarea></td></tr>
-        <tr><td>Ảnh phòng</td><td><input type="file" name="room_img" accept="image/*"></td></tr>
-        <tr><td colspan="2" style="text-align:center">
-            <button type="submit" name="add">Thêm</button>
-        </td></tr>
-    </table>
-    </form>
-    <?php } ?>
-    <p style="margin-top: 20px;"><a href="dashboard.php" style="color: var(--color-primary); text-decoration: none; font-weight: bold;">
-        ⬅ Quay lại Dashboard
-    </a></p>
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <a href="add_room.php" class="btn btn-primary">➕ Thêm phòng mới</a>
+                <form method="post" onsubmit="return confirm('Bạn có chắc chắn muốn XÓA TẤT CẢ phòng không? Hành động này không thể hoàn tác.');">
+                    <button type="submit" name="clear_all" class="btn btn-danger">Xóa toàn bộ dữ liệu</button>
+                </form>
+            </div>
+
+            <div class="card">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                    <th>ID</th><th>Tên phòng</th><th>Giá</th><th>Số lượng</th><th>Mô tả</th><th>Ảnh</th><th>Tình trạng</th><th>Hành động</th>
+                </tr>
+                <?php while($row = $result->fetch_assoc()){ ?>
+                <?php
+                    // Tính toán số lượng phòng còn trống
+                    $total_quantity = (int)($row['quantity'] ?? 1);
+                    $booked_count = (int)($row['booked_today'] ?? 0);
+                    $available_count = $total_quantity - $booked_count;
+
+                    $status_text = "Còn " . $available_count . " phòng";
+                    $status_class = 'text-success';
+                    if ($available_count <= 0) {
+                        $status_text = "Hết phòng";
+                        $status_class = 'text-danger fw-bold';
+                    }
+                ?>
+                <tr>
+                    <td><?= $row['id'] ?></td>
+                    <td><?= htmlspecialchars($row['room_name']) ?></td>
+                    <td><?= $row['price'] ?></td>
+                    <td><?= $row['quantity'] ?? 1 ?></td>
+                    <td style="max-width: 250px; white-space: pre-wrap; word-break: break-word;"><?= htmlspecialchars($row['description']) ?></td>
+                    <td><?php if($row['img']){ ?><img src="../assets/img/<?= $row['img'] ?>" alt="Ảnh phòng" style="width:60px;max-height:60px;object-fit:cover;"/><?php } ?></td>
+                    <td class="<?= $status_class ?>"><?= $status_text ?></td>
+                    <td>
+                        <div style="display:flex;gap:8px;align-items:center;">
+                            <button type="button" class="icon-btn" 
+                                data-id="<?= $row['id'] ?>" 
+                                data-name="<?= htmlspecialchars($row['room_name'], ENT_QUOTES) ?>" 
+                                data-price="<?= $row['price'] ?>" 
+                                data-quantity="<?= $row['quantity'] ?? 1 ?>"
+                                data-desc="<?= htmlspecialchars($row['description'], ENT_QUOTES) ?>" 
+                                data-img="<?= $row['img'] ?>" 
+                                data-amenities='<?= json_encode(['wifi' => $row['has_wifi'], 'tv' => $row['has_tv'], 'ac' => $row['has_ac'], 'heater' => $row['has_heater'], 'projector' => $row['has_projector']]) ?>'
+                                onclick="openEditModal(this)">✏️</button>
+                            <button type="button" class="icon-btn" onclick="openDeleteModal(<?= $row['id'] ?>)">🗑️</button>
+                        </div>
+                    </td>
+                </tr>
+                <?php } ?>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Edit modal (shared) -->
+            <div id="editModal" class="modal fade" tabindex="-1">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">Chỉnh sửa thông tin phòng</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body">
+                            <form method="post" enctype="multipart/form-data" id="editFormContent">
+                                <input type="hidden" name="edit_id" id="edit_id">
+                                <div class="mb-3"><label class="form-label">Tên phòng</label><input type="text" name="room_name" id="edit_room_name" class="form-control" required></div>
+                                <div class="mb-3"><label class="form-label">Giá</label><input type="number" name="price" id="edit_price" class="form-control" required></div>
+                                <div class="mb-3"><label class="form-label">Số lượng</label><input type="number" name="quantity" id="edit_quantity" class="form-control" required min="1"></div>
+                                <div class="mb-3"><label class="form-label">Mô tả</label><textarea name="description" id="edit_description" class="form-control" rows="4"></textarea></div>
+                                <div class="mb-3">
+                                    <label class="form-label">Tiện nghi</label>
+                                    <div>
+                                        <div class="form-check form-check-inline">
+                                            <input class="form-check-input" type="checkbox" id="edit_wifi" name="amenities[wifi]" value="1">
+                                            <label class="form-check-label" for="edit_wifi">📶 Wifi</label>
+                                        </div>
+                                        <div class="form-check form-check-inline">
+                                            <input class="form-check-input" type="checkbox" id="edit_tv" name="amenities[tv]" value="1">
+                                            <label class="form-check-label" for="edit_tv">📺 Tivi</label>
+                                        </div>
+                                        <div class="form-check form-check-inline">
+                                            <input class="form-check-input" type="checkbox" id="edit_ac" name="amenities[ac]" value="1">
+                                            <label class="form-check-label" for="edit_ac">❄️ Điều hòa</label>
+                                        </div>
+                                        <div class="form-check form-check-inline">
+                                            <input class="form-check-input" type="checkbox" id="edit_heater" name="amenities[heater]" value="1">
+                                            <label class="form-check-label" for="edit_heater">🔥 Nước nóng</label>
+                                        </div>
+                                        <div class="form-check form-check-inline">
+                                            <input class="form-check-input" type="checkbox" id="edit_projector" name="amenities[projector]" value="1">
+                                            <label class="form-check-label" for="edit_projector">🎬 Máy chiếu</label>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Ảnh hiện tại</label><br>
+                                    <img id="edit_img_preview" src="" style="width:100px;height:80px;object-fit:cover;display:none;border-radius:6px; margin-bottom: 10px;"/>
+                                </div>
+                                <div class="mb-3"><label class="form-label">Tải ảnh mới (nếu muốn thay đổi)</label><input type="file" name="room_img" class="form-control" accept="image/*"></div>
+                            </form>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                            <button type="submit" name="update" form="editFormContent" class="btn btn-primary">Cập nhật</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div> <!-- end main-panel -->
+    </div> <!-- end layout -->
 </div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+// Edit Modal Logic
+const editModal = new bootstrap.Modal(document.getElementById('editModal'));
+window.openEditModal = function(btn) {
+    const id = btn.getAttribute('data-id');
+    const name = btn.getAttribute('data-name');
+    const price = btn.getAttribute('data-price');
+    const quantity = btn.getAttribute('data-quantity');
+    const desc = btn.getAttribute('data-desc');
+    const img = btn.getAttribute('data-img');
+    const amenities = JSON.parse(btn.getAttribute('data-amenities'));
+
+    document.getElementById('edit_id').value = id;
+    document.getElementById('edit_room_name').value = name;
+    document.getElementById('edit_price').value = price;
+    document.getElementById('edit_quantity').value = quantity;
+    document.getElementById('edit_description').value = desc;
+    
+    // Set amenities checkboxes
+    document.getElementById('edit_wifi').checked = amenities.wifi == 1;
+    document.getElementById('edit_tv').checked = amenities.tv == 1;
+    document.getElementById('edit_ac').checked = amenities.ac == 1;
+    document.getElementById('edit_heater').checked = amenities.heater == 1;
+    document.getElementById('edit_projector').checked = amenities.projector == 1;
+
+    const preview = document.getElementById('edit_img_preview');
+    if (img) {
+        preview.src = '../assets/img/' + img;
+        preview.style.display = 'block';
+    } else {
+        preview.style.display = 'none';
+    }
+    editModal.show();
+};
+
+// Delete Modal Logic
+window.openDeleteModal = function(id) {
+    if (confirm('Bạn có chắc chắn muốn xóa phòng này không? Hành động này không thể hoàn tác.')) {
+        window.location.href = 'delete_room.php?id=' + id;
+    }
+};
+</script>
 </body>
 </html>
+    
