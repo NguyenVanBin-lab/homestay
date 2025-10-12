@@ -12,48 +12,49 @@ function findAvailableRooms(mysqli $conn, string $checkin, string $checkout, str
 {
     $whereConditions = [];
     $params = [];
-    $types = "";
+    $types = "";    
+
+    $sql = "
+        SELECT
+            r.*,
+            AVG(rev.rating) as avg_rating,
+            COUNT(DISTINCT rev.id) as review_count,
+            (r.quantity - IFNULL(booked_rooms.booked_count, 0)) as available_quantity
+        FROM
+            rooms r
+        LEFT JOIN
+            reviews rev ON r.id = rev.room_id AND rev.status = 'approved'
+        LEFT JOIN
+            (
+                SELECT room_id, COUNT(id) as booked_count
+                FROM bookings
+                WHERE status IN ('pending', 'confirmed')
+                AND checkin < ? AND checkout > ?
+                GROUP BY room_id
+            ) as booked_rooms ON r.id = booked_rooms.room_id
+    ";
     
-    // Add date conditions if dates are provided
-    if (!empty($checkin) && !empty($checkout)) {
-        $whereConditions[] = "b.checkin < ? AND b.checkout > ?";
-        $params[] = $checkout;
-        $params[] = $checkin;
-        $types .= "ss";
-    }
-    
-    // Add keyword search condition if keyword is provided
+    // Luôn thêm điều kiện ngày vào truy vấn con
+    $params[] = $checkout;
+    $params[] = $checkin;
+    $types .= "ss";
+
     if (!empty($keyword)) {
         $whereConditions[] = "(r.room_name LIKE ? OR r.description LIKE ?)";
         $params[] = "%$keyword%";
         $params[] = "%$keyword%";
         $types .= "ss";
     }
-    
-    $whereClause = "";
+
     if (!empty($whereConditions)) {
-        $whereClause = "WHERE " . implode(" AND ", $whereConditions);
+        $sql .= " WHERE " . implode(" AND ", $whereConditions);
     }
-    
-    $sql = "
-        SELECT
-            r.*,
-            AVG(rev.rating) as avg_rating,
-            COUNT(DISTINCT rev.id) as review_count,
-            (r.quantity - COUNT(DISTINCT b.id)) as available_quantity
-        FROM
-            rooms r
-        LEFT JOIN
-            reviews rev ON r.id = rev.room_id AND rev.status = 'approved'
-        LEFT JOIN
-            bookings b ON b.room_id = r.id
-                      AND b.status IN ('pending', 'confirmed')
-                      " . (!empty($checkin) && !empty($checkout) ? "AND b.checkin < ? AND b.checkout > ?" : "") . "
-        " . $whereClause . "
+
+    $sql .= "
         GROUP BY
             r.id
         HAVING
-            available_quantity > 0
+            (r.quantity - IFNULL(booked_rooms.booked_count, 0)) > 0
         ORDER BY r.id DESC
     ";
     

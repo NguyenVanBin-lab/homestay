@@ -20,13 +20,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['book'])) {
     } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
         $errors[] = "Địa chỉ Email không hợp lệ.";
     } elseif (strtotime($checkin) >= strtotime($checkout)) {
-        $errors[] = "Ngày đi phải sau Ngày đến.";
+        $errors[] = "Ngày nhận phòng phải trước ngày đi. Vui lòng chọn lại.";
     } elseif (strtotime($checkin) < strtotime(date('Y-m-d'))) {
-        $errors[] = "Ngày đến không được là ngày trong quá khứ.";
+        $errors[] = "Ngày nhận phòng không được là ngày trong quá khứ.";
     }
 
     if (empty($errors)) {
-        // [THAY ĐỔI] Kiểm tra số lượng phòng còn trống
+        // Kiểm tra số lượng phòng còn trống
         $stmt_check_availability = $conn->prepare(
             "SELECT quantity FROM rooms WHERE id = ?"
         );
@@ -50,15 +50,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['book'])) {
             $errors[] = "Rất tiếc, phòng này đã hết vào ngày bạn chọn. Vui lòng chọn ngày khác.";
         }
     }
+    
     if (empty($errors)) {
         $customer_id = null;
+        $customer_name = '';
 
         // Ưu tiên lấy customer_id từ session nếu đã đăng nhập
         if (isset($_SESSION['customer'])) {
-            $stmt_cust_session = $conn->prepare("SELECT id FROM customers WHERE username = ?");
+            $stmt_cust_session = $conn->prepare("SELECT id, name FROM customers WHERE username = ?");
             $stmt_cust_session->bind_param("s", $_SESSION['customer']);
             $stmt_cust_session->execute();
-            $customer_id = $stmt_cust_session->get_result()->fetch_assoc()['id'] ?? null;
+            $result = $stmt_cust_session->get_result()->fetch_assoc();
+            $customer_id = $result['id'] ?? null;
+            $customer_name = $result['name'] ?? '';
             $stmt_cust_session->close();
         } else {
             // Nếu chưa đăng nhập, tìm hoặc tạo khách hàng mới bằng email/phone
@@ -104,6 +108,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['book'])) {
 $room_id = $_GET['room_id'] ?? '';
 $room_name = 'Phòng';
 $room_quantity = 0;
+$customer_name = '';
+
 // Lấy ngày từ URL nếu có (từ trang tìm kiếm)
 $url_checkin = $_GET['checkin'] ?? '';
 $url_checkout = $_GET['checkout'] ?? '';
@@ -118,12 +124,21 @@ if ($room_id) {
     $stmt_room->close();
 }
 
+// Lấy thông tin customer nếu đã đăng nhập
+if (isset($_SESSION['customer'])) {
+    $stmt_cust_info = $conn->prepare("SELECT name FROM customers WHERE username = ?");
+    $stmt_cust_info->bind_param("s", $_SESSION['customer']);
+    $stmt_cust_info->execute();
+    $customer_name = $stmt_cust_info->get_result()->fetch_assoc()['name'] ?? '';
+    $stmt_cust_info->close();
+}
+
 $session_errors = $_SESSION['errors'] ?? [];
 $session_message = $_SESSION['message'] ?? '';
 unset($_SESSION['errors']);
 unset($_SESSION['message']);
 
-$page_title = 'Đặt phòng - ' . htmlspecialchars($room_name); // Đã là tiếng Việt
+$page_title = 'Đặt phòng - ' . htmlspecialchars($room_name);
 ob_start();
 ?>
     <style>
@@ -141,7 +156,7 @@ ob_start();
             padding: 30px;
             max-width: 500px;
             width: 100%;
-            color: #333; /* Đổi màu chữ trong form thành màu tối để dễ đọc */
+            color: #333;
             animation: fadeIn 0.5s ease-in-out;
         }
         .booking-header {
@@ -232,7 +247,7 @@ include_once(__DIR__ . '/header.php');
                 <div class="mb-3">
                     <label for="name" class="form-label">Họ tên:</label>
                     <input type="text" id="name" name="name" class="form-control" required
-                           value="<?= htmlspecialchars($_POST['name'] ?? (isset($_SESSION['customer']) ? $customer_name : '')) ?>" 
+                           value="<?= htmlspecialchars($_POST['name'] ?? $customer_name) ?>" 
                            placeholder="Tên đầy đủ của bạn">
                 </div>
                 <div class="mb-3">
@@ -241,18 +256,19 @@ include_once(__DIR__ . '/header.php');
                            value="<?= htmlspecialchars($_POST['phone'] ?? '') ?>" placeholder="Số điện thoại liên hệ">
                 </div>
                 <div class="mb-3">
-                    <label for="email" class="form-label">Thư điện tử (Email):</label>
+                    <label for="email" class="form-label">Email:</label>
                     <input type="email" id="email" name="email" class="form-control" required 
                            value="<?= htmlspecialchars($_POST['email'] ?? '') ?>" placeholder="Email để nhận xác nhận">
                 </div>
+                
                 <div class="mb-3">
-                    <label for="checkin" class="form-label">Ngày đến:</label>
-                    <input type="date" id="checkin" name="checkin" class="form-control" required
+                    <label for="checkin" class="form-label">Ngày nhận phòng:</label>
+                    <input type="date" id="checkin_date_booking" name="checkin" class="form-control" required
                            value="<?= htmlspecialchars($_POST['checkin'] ?? $url_checkin) ?>" min="<?= date('Y-m-d') ?>">
                 </div>
                 <div class="mb-3">
-                    <label for="checkout" class="form-label">Ngày đi:</label>
-                    <input type="date" id="checkout" name="checkout" class="form-control" required
+                    <label for="checkout" class="form-label">Ngày trả phòng:</label>
+                    <input type="date" id="checkout_date_booking" name="checkout" class="form-control" required
                            value="<?= htmlspecialchars($_POST['checkout'] ?? $url_checkout) ?>" min="<?= date('Y-m-d', strtotime('+1 day')) ?>">
                 </div>
                 <button type="submit" name="book" class="btn btn-primary w-100">HOÀN TẤT ĐẶT PHÒNG</button>
@@ -260,7 +276,32 @@ include_once(__DIR__ . '/header.php');
             <a href="index.php" class="btn btn-link mt-3">⬅ Quay lại trang chủ</a>
         </div>
     </main>
-</div>
 <?php 
-include_once(__DIR__ . '/footer.php'); 
+include_once(__DIR__ . '/footer.php');
 ?>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const checkinInput = document.getElementById('checkin_date_booking');
+    const checkoutInput = document.getElementById('checkout_date_booking');
+
+    function updateCheckoutMinDate() {
+        if (checkinInput.value) {
+            // Ngày trả phòng phải sau ngày đến ít nhất 1 ngày
+            const checkinDate = new Date(checkinInput.value);
+            checkinDate.setDate(checkinDate.getDate() + 1);
+            const minCheckoutDate = checkinDate.toISOString().split('T')[0];
+            checkoutInput.min = minCheckoutDate;
+
+            // Nếu ngày đi hiện tại không hợp lệ, tự động cập nhật
+            if (!checkoutInput.value || checkoutInput.value <= checkinInput.value) {
+                checkoutInput.value = minCheckoutDate;
+            }
+        }
+    }
+
+    if (checkinInput && checkoutInput) {
+        checkinInput.addEventListener('change', updateCheckoutMinDate);
+        updateCheckoutMinDate(); // Chạy lần đầu khi tải trang
+    }
+});
+</script>

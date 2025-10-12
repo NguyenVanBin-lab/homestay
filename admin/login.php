@@ -2,31 +2,29 @@
 session_start();
 include("../config/db.php");
 
-if (isset($_POST['username'], $_POST['password'], $_POST['role'])) {
+if (isset($_POST['username'], $_POST['password'])) {
     $username = $conn->real_escape_string($_POST['username']);
     $password = $conn->real_escape_string($_POST['password']);
-    $role = $_POST['role'];
 
-    if ($role === 'admin') {
-        $sql = "SELECT * FROM admins WHERE username='$username' AND password='$password'";
-        $result = $conn->query($sql);
-        if ($result && $result->num_rows > 0) {
-            $_SESSION['admin'] = $username;
-            header("Location: dashboard.php");
-            exit();
-        } else {
-            $error = "Sai tài khoản hoặc mật khẩu admin!";
-        }
+    // 1. Thử đăng nhập với vai trò Admin
+    $sql_admin = "SELECT * FROM admins WHERE username='$username' AND password='$password'";
+    $result_admin = $conn->query($sql_admin);
+    if ($result_admin && $result_admin->num_rows > 0) {
+        $_SESSION['admin'] = $username;
+        header("Location: dashboard.php");
+        exit();
+    }
+
+    // 2. Nếu không phải Admin, thử đăng nhập với vai trò Khách hàng
+    $sql_customer = "SELECT * FROM customers WHERE username='$username' AND password='$password'";
+    $result_customer = $conn->query($sql_customer);
+    if ($result_customer && $result_customer->num_rows > 0) {
+        $_SESSION['customer'] = $username;
+        header("Location: ../public/index.php");
+        exit();
     } else {
-        $sql = "SELECT * FROM customers WHERE username='$username' AND password='$password'";
-        $result = $conn->query($sql);
-        if ($result && $result->num_rows > 0) {
-            $_SESSION['customer'] = $username;
-            header("Location: ../public/index.php");
-            exit();
-        } else {
-            $error = "Sai tài khoản hoặc mật khẩu khách hàng!";
-        }
+        // 3. Nếu cả hai đều thất bại
+        $error = "Sai tài khoản hoặc mật khẩu!";
     }
 } else if (isset($_POST['login'])) {
     $error = "Vui lòng nhập đầy đủ thông tin!";
@@ -145,12 +143,6 @@ if (isset($_POST['username'], $_POST['password'], $_POST['role'])) {
     <form method="post">
         <input type="text" name="username" placeholder="Tài khoản" required><br>
         <input type="password" name="password" placeholder="Mật khẩu" required><br>
-
-        <select name="role" required>
-            <option value="admin">Admin</option>
-            <option value="customer">Khách hàng</option>
-        </select>
-
         <button type="submit" name="login">Đăng nhập</button>
     </form>
     <p><?= isset($error) ? $error : '' ?></p>

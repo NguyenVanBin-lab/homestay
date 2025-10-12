@@ -57,7 +57,7 @@ if (isset($_POST['add'])) {
 <body>
 <div class="container admin-area">
     <div class="layout">
-        <?php include __DIR__ . '/includes/sidebar.php'; ?>
+        <?php include __DIR__ . '/sidebar.php'; ?>
         <div class="main-panel">
             <h2>Thêm phòng mới</h2>
             

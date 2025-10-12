@@ -71,7 +71,7 @@ $booking_stats = executeQuery("SELECT status, COUNT(*) as count FROM bookings GR
 <body>
 <div class="container admin-area admin-dashboard">
     <div class="layout">
-        <?php include __DIR__ . '/includes/sidebar.php'; ?>
+        <?php include __DIR__ . '/sidebar.php'; ?>
         <div class="main-panel">
             <div class="panel-header">
                 <a href="../public/index.php" class="btn-main btn-home">🏠 Về trang chính</a>

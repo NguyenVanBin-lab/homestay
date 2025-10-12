@@ -91,7 +91,7 @@ $stmt_bookings->bind_param("i", $customer_id);
 $stmt_bookings->execute();
 $bookings = $stmt_bookings->get_result();
 
-$page_title = 'Phòng đã đặt';
+$page_title = 'Lịch sử đặt phòng';
 ob_start();
 ?>
 <style>
@@ -136,7 +136,7 @@ include_once(__DIR__ . '/header.php');
 
 <main class="content-wrapper">
     <div class="room-list-header">
-        <h2>Phòng Đã Đặt Của Bạn</h2>
+        <h2>Lịch sử đặt phòng của bạn</h2>
         <p>Quản lý các đơn đặt phòng và lịch trình của bạn tại đây.</p>
     </div>
 
@@ -178,8 +178,8 @@ include_once(__DIR__ . '/header.php');
                 <div class="booking-card-info">
                     <div class="booking-details">
                         <h3><?= htmlspecialchars($booking['room_name']) ?></h3>
-                        <p><strong>Ngày đến:</strong> <?= $checkin_date->format('d/m/Y') ?></p>
-                        <p><strong>Ngày đi:</strong> <?= $checkout_date->format('d/m/Y') ?> (<?= $nights ?> đêm)</p>
+                        <p><strong>Ngày nhận phòng:</strong> <?= $checkin_date->format('d/m/Y') ?></p>
+                        <p><strong>Ngày trả phòng:</strong> <?= $checkout_date->format('d/m/Y') ?> (<?= $nights ?> đêm)</p>
                         <p><strong>Tổng chi phí:</strong> <?= number_format($total_price, 0, ',', '.') ?> ₫</p>
                         <p><strong>Trạng thái:</strong> <span class="status-badge status-<?= strtolower($booking['status']) ?>"><?= $status_text ?></span></p>
                     </div>

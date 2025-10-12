@@ -2,26 +2,18 @@
     session_start();
     include("../config/db.php");
     $success = $error = "";
-    if (isset($_POST['name'], $_POST['username'], $_POST['email'], $_POST['password'], $_POST['role'])) {
+    if (isset($_POST['name'], $_POST['username'], $_POST['email'], $_POST['password'])) {
         $name = $conn->real_escape_string($_POST['name']);
         $username = $conn->real_escape_string($_POST['username']);
         $email = $conn->real_escape_string($_POST['email']);
         $password = $conn->real_escape_string($_POST['password']);
-        $role = $_POST['role'];
-        if ($role === 'admin') {
-            $sql = "INSERT INTO admins (username, password, email, name) VALUES ('$username', '$password', '$email', '$name')";
-            if ($conn->query($sql)) {
-                $success = 'Đăng ký tài khoản admin thành công!';
-            } else {
-                $error = 'Đăng ký thất bại!';
-            }
+        
+        // Mặc định đăng ký là khách hàng
+        $sql = "INSERT INTO customers (name, username, email, password) VALUES ('$name', '$username', '$email', '$password')";
+        if ($conn->query($sql)) {
+            $success = 'Đăng ký tài khoản khách hàng thành công!';
         } else {
-            $sql = "INSERT INTO customers (name, username, email, password) VALUES ('$name', '$username', '$email', '$password')";
-            if ($conn->query($sql)) {
-                $success = 'Đăng ký tài khoản khách hàng thành công!';
-            } else {
-                $error = 'Đăng ký thất bại!';
-            }
+            $error = 'Đăng ký thất bại! Tên đăng nhập hoặc email có thể đã tồn tại.';
         }
     }
     ?>
@@ -142,12 +134,6 @@
             </div>
             <div class="mb-3">
                 <input type="password" name="password" class="form-control" placeholder="Mật khẩu" required>
-            </div>
-            <div class="mb-3">
-                <select name="role" class="form-select" required>
-                    <option value="customer">Khách hàng</option>
-                    <option value="admin">Quản trị viên</option>
-                </select>
             </div>
             <button type="submit" class="btn btn-primary w-100">Đăng ký</button>
         </form>
